@@ -349,7 +349,7 @@
                 </div>
 
                 <div>
-                    <input type="text" id="input-chart-name" placeholder="ตั้งชื่อผังองค์กร เช่น ผังบริหาร 2026" class="w-full px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    <input type="text" id="input-chart-name" oninput="saveToStorage()" placeholder="ตั้งชื่อผังองค์กร เช่น ผังบริหาร 2026" class="w-full px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
@@ -420,26 +420,29 @@
                 <!-- Name Input -->
                 <div>
                     <label id="label-name" class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหน่วยงาน / ชื่อบุคคล</label>
-                    <input type="text" id="input-name" oninput="updateSelectedNode()" placeholder="เช่น สำนักงานเสนาธิการ" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                    <input type="text" id="input-name" oninput="updateSelectedNode()" placeholder="พิมพ์ชื่อหน่วยงาน..." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
                 </div>
 
                 <!-- Title/Role Input -->
                 <div>
                     <label id="label-title" class="block text-xs font-semibold text-slate-600 mb-1">คำอธิบาย / ตำแหน่งงาน</label>
-                    <input type="text" id="input-title" oninput="updateSelectedNode()" placeholder="เช่น ปฏิบัติการพิเศษ" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                    <input type="text" id="input-title" oninput="updateSelectedNode()" placeholder="ระบุภารกิจ / คำอธิบาย..." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
                 </div>
 
                 <!-- Department/Tag Input -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">แท็กทีม / แผนก (Tag Badge)</label>
-                    <input type="text" id="input-department" oninput="updateSelectedNode()" placeholder="เช่น Dept 1" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                    <input type="text" id="input-department" oninput="updateSelectedNode()" placeholder="ระบุแท็กแผนก (ถ้ามี) เช่น Dept 1" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
                 </div>
 
                 <!-- Color Theme Picker -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-2">สีธีมกล่อง (Color Theme)</label>
-                    <div id="color-picker" class="flex flex-wrap gap-2">
-                        <!-- Colors injected by JS -->
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-slate-600">สีธีมกล่อง (Color Theme)</label>
+                        <span id="current-color-hex" class="text-[10px] font-mono text-slate-400 uppercase">#10B981</span>
+                    </div>
+                    <div id="color-picker" class="flex flex-wrap items-center gap-2">
+                        <!-- Colors & Custom Picker injected by JS -->
                     </div>
                 </div>
 
@@ -615,7 +618,7 @@
 
     <script>
         // =========================================================================
-        // ใส่ Web App URL จาก Google Apps Script ที่ Deploy แล้วตรงนี้
+        // Google Apps Script Web App URL
         // =========================================================================
         const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby0lyK64xaOwZdERBxGUBgnI8ycTbFLIY_A8kLF-yoIQgToL9lIbsm7Tt4VFCSvvoImGg/exec';
 
@@ -740,7 +743,8 @@
         // --- App State ---
         let treeData = null;
         let selectedId = null;
-        let currentChartId = null; // null = ผังใหม่ที่ยังไม่เคยบันทึกขึ้น Cloud
+        let pendingNewNodeId = null; // ติดตามกล่องใหม่ที่ยังไม่ได้พิมพ์ข้อความ
+        let currentChartId = null;
         let historyStack = [];
         let draggedNodeId = null;
         let draggedNodeType = null;
@@ -765,6 +769,27 @@
             updateCloudStatusUI();
             setTimeout(resetView, 120);
         });
+
+        // --- Auto-cleanup empty new node when deselecting ---
+        function cleanupUneditedNewNode(nextSelectedId = null) {
+            if (!pendingNewNodeId || !treeData) return;
+            if (pendingNewNodeId === nextSelectedId) return;
+
+            const pendingNode = findAnyNode(treeData, pendingNewNodeId);
+            if (pendingNode) {
+                const isEmptyText = !(pendingNode.name || '').trim() && !(pendingNode.title || '').trim() && !pendingNode.avatar;
+                const hasSub = (pendingNode.children && pendingNode.children.length > 0) || (pendingNode.positions && pendingNode.positions.length > 0);
+                if (isEmptyText && !hasSub) {
+                    if (treeData.id === pendingNewNodeId) {
+                        treeData = null;
+                    } else {
+                        extractNodeById(treeData, pendingNewNodeId);
+                    }
+                    saveToStorage();
+                }
+            }
+            pendingNewNodeId = null;
+        }
 
         // --- Cloud API Integration (Google Apps Script) ---
         function checkGasUrl() {
@@ -798,6 +823,9 @@
 
         async function saveChartToCloud(saveAsNew = false) {
             if (!checkGasUrl()) return;
+            cleanupUneditedNewNode(null);
+            renderApp();
+
             if (!treeData) {
                 showToast('ไม่มีข้อมูลผังองค์กรสำหรับบันทึก', 'error');
                 return;
@@ -859,20 +887,22 @@
                     treeData = {
                         id: generateId('n'),
                         type: 'department',
-                        name: 'สำนักงานใหญ่',
-                        title: 'หน่วยงานบริหารสูงสุด',
-                        department: 'HQ',
+                        name: '',
+                        title: '',
+                        department: '',
                         color: '#2563eb',
                         avatar: null,
                         positions: [],
                         children: []
                     };
                     selectedId = treeData.id;
+                    pendingNewNodeId = treeData.id;
                     saveToStorage();
                     updateCloudStatusUI();
                     renderApp();
                     resetView();
-                    showToast('เริ่มสร้างผังองค์กรใหม่แล้ว');
+                    focusNameInput();
+                    showToast('เริ่มสร้างผังองค์กรใหม่แล้ว พิมพ์ชื่อหน่วยงานได้เลย');
                 }
             );
         }
@@ -966,6 +996,7 @@
                 if (res.status !== 'success') throw new Error(res.message);
 
                 pushHistory();
+                pendingNewNodeId = null;
                 treeData = res.data.treeData;
                 currentChartId = res.data.id;
                 document.getElementById('input-chart-name').value = res.data.name || '';
@@ -1048,6 +1079,7 @@
 
         function undo() {
             if (historyStack.length === 0) return;
+            pendingNewNodeId = null;
             const prevState = historyStack.pop();
             treeData = JSON.parse(prevState);
             if (treeData && !findAnyNode(treeData, selectedId)) {
@@ -1179,7 +1211,7 @@
         }
 
         function getInitials(name) {
-            if (!name || !name.trim()) return '?';
+            if (!name || !name.trim()) return '+';
             const clean = name.trim();
             const parts = clean.split(/\s+/);
             if (parts.length >= 2) {
@@ -1216,6 +1248,8 @@
 
         function buildTreeHTML(node) {
             const isSelected = node.id === selectedId;
+            const hasName = Boolean((node.name || '').trim());
+            const hasTitle = Boolean((node.title || '').trim());
             const initials = getInitials(node.name);
             const color = node.color || '#10b981';
             const hasPositions = node.positions && node.positions.length > 0;
@@ -1263,11 +1297,11 @@
                                 ${avatarContent}
                             </div>
                             
-                            <h3 class="text-sm font-bold text-slate-900 leading-snug w-full truncate" title="${escapeHtml(node.name || 'ไม่ระบุชื่อ')}">
-                                ${escapeHtml(node.name || 'ไม่ระบุชื่อ')}
+                            <h3 class="text-sm font-bold leading-snug w-full truncate ${hasName ? 'text-slate-900' : 'text-slate-400 italic font-normal'}" title="${escapeHtml(node.name || 'พิมพ์ชื่อหน่วยงาน...')}">
+                                ${escapeHtml(hasName ? node.name : 'พิมพ์ชื่อหน่วยงาน...')}
                             </h3>
-                            <p class="text-[11px] font-medium text-slate-500 line-clamp-2 leading-snug mt-0.5" title="${escapeHtml(node.title || '')}">
-                                ${escapeHtml(node.title || '')}
+                            <p class="text-[11px] font-medium line-clamp-2 leading-snug mt-0.5 ${hasTitle ? 'text-slate-500' : 'text-slate-300 italic'}" title="${escapeHtml(node.title || '')}">
+                                ${escapeHtml(hasTitle ? node.title : 'ระบุภารกิจ / คำอธิบาย')}
                             </p>
                             ${departmentBadge}
 
@@ -1290,6 +1324,8 @@
         function buildPositionHTML(pos) {
             const isSelected = pos.id === selectedId;
             const isAdvisor = pos.type === 'advisor';
+            const hasName = Boolean((pos.name || '').trim());
+            const hasTitle = Boolean((pos.title || '').trim());
             const initials = getInitials(pos.name);
             const color = pos.color || (isAdvisor ? '#9333ea' : '#e11d48');
 
@@ -1309,6 +1345,9 @@
                 ? 'selected border-orange-500'
                 : (isAdvisor ? 'border-purple-600' : 'border-slate-500');
 
+            const placeholderName = isAdvisor ? 'พิมพ์ชื่อที่ปรึกษา...' : 'พิมพ์ชื่อตำแหน่ง / บุคคล...';
+            const placeholderTitle = isAdvisor ? 'ด้านความเชี่ยวชาญ' : 'รายละเอียดตำแหน่ง';
+
             return `
                 <div class="position-branch-row ${isAdvisor ? 'is-advisor' : ''}">
                     <div class="position-card-slot">
@@ -1326,11 +1365,11 @@
                                 ${avatarContent}
                             </div>
                             <div class="flex-1 min-w-0">
-                                <h4 class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(pos.name || (isAdvisor ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่'))}">
-                                    ${escapeHtml(pos.name || (isAdvisor ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่'))}
+                                <h4 class="text-xs font-bold truncate ${hasName ? 'text-slate-900' : 'text-slate-400 italic font-normal'}" title="${escapeHtml(pos.name || placeholderName)}">
+                                    ${escapeHtml(hasName ? pos.name : placeholderName)}
                                 </h4>
-                                <p class="text-[10px] font-medium text-slate-500 truncate mt-0.5" title="${escapeHtml(pos.title || '')}">
-                                    ${escapeHtml(pos.title || '')}
+                                <p class="text-[10px] font-medium truncate mt-0.5 ${hasTitle ? 'text-slate-500' : 'text-slate-300 italic'}" title="${escapeHtml(pos.title || '')}">
+                                    ${escapeHtml(hasTitle ? pos.title : placeholderTitle)}
                                 </p>
                                 <div class="flex flex-wrap items-center">${advisorTag}${badge}</div>
                             </div>
@@ -1421,11 +1460,11 @@
                 if (!targetDept.positions) targetDept.positions = [];
                 targetDept.positions.push(extracted);
                 const label = draggedNodeType === 'advisor' ? 'ที่ปรึกษา' : 'ตำแหน่ง';
-                showToast(`ย้าย${label} "${extracted.name}" ไปอยู่ใต้ "${targetDept.name}" แล้ว`);
+                showToast(`ย้าย${label} "${extracted.name || 'กล่องใหม่'}" ไปอยู่ใต้ "${targetDept.name || 'หน่วยงาน'}" แล้ว`);
             } else {
                 if (!targetDept.children) targetDept.children = [];
                 targetDept.children.push(extracted);
-                showToast(`ย้ายหน่วยงาน "${extracted.name}" ไปอยู่ใต้ "${targetDept.name}" แล้ว`);
+                showToast(`ย้ายหน่วยงาน "${extracted.name || 'หน่วยงานใหม่'}" ไปอยู่ใต้ "${targetDept.name || 'หน่วยงาน'}" แล้ว`);
             }
 
             selectedId = extracted.id;
@@ -1491,13 +1530,13 @@
             renderApp();
 
             const label = movedItem.type === 'advisor' ? 'ที่ปรึกษา' : 'ตำแหน่ง';
-            showToast(`สลับลำดับ${label} "${movedItem.name}" เรียบร้อยแล้ว`);
+            showToast(`สลับลำดับ${label} "${movedItem.name || 'กล่องใหม่'}" เรียบร้อยแล้ว`);
         }
 
         // --- Sidebar Editor ---
         function initColorPicker() {
             const container = document.getElementById('color-picker');
-            container.innerHTML = COLOR_THEMES.map(theme => `
+            const presetButtons = COLOR_THEMES.map(theme => `
                 <button 
                     type="button"
                     data-color="${theme.hex}"
@@ -1509,6 +1548,41 @@
                     <i data-lucide="check" class="w-3.5 h-3.5 text-white hidden check-icon"></i>
                 </button>
             `).join('');
+
+            const customPickerBtn = `
+                <label 
+                    id="custom-color-wrapper"
+                    title="เลือกสีอิสระ (Custom Color)"
+                    class="relative w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 hover:scale-110 transition-transform shadow-xs flex items-center justify-center cursor-pointer overflow-hidden"
+                    style="background: conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);"
+                >
+                    <span class="w-4 h-4 rounded-full bg-white/90 flex items-center justify-center shadow-2xs pointer-events-none">
+                        <i data-lucide="pipette" class="w-2.5 h-2.5 text-slate-700"></i>
+                    </span>
+                    <input 
+                        type="color" 
+                        id="input-custom-color" 
+                        value="#10b981"
+                        onchange="setNodeColor(this.value)"
+                        oninput="previewCustomColor(this.value)"
+                        class="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                    >
+                </label>
+            `;
+
+            container.innerHTML = presetButtons + customPickerBtn;
+        }
+
+        function previewCustomColor(hex) {
+            const node = findAnyNode(treeData, selectedId);
+            if (!node) return;
+            node.color = hex;
+            const hexLabel = document.getElementById('current-color-hex');
+            if (hexLabel) hexLabel.textContent = hex.toUpperCase();
+            document.getElementById('editor-avatar-preview').style.backgroundColor = hex;
+            const wrapper = document.getElementById('tree-wrapper');
+            wrapper.innerHTML = `<ul>${buildTreeHTML(treeData)}</ul>`;
+            lucide.createIcons();
         }
 
         function updateSidebarEditor() {
@@ -1529,13 +1603,24 @@
             const isAdvisor = node.type === 'advisor';
             const isSideCard = isPosition || isAdvisor;
 
+            const nameInput = document.getElementById('input-name');
+            const titleInput = document.getElementById('input-title');
+            const deptInput = document.getElementById('input-department');
+
             if (isAdvisor) {
                 document.getElementById('editor-heading').innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i> แก้ไขข้อมูลที่ปรึกษา`;
+                nameInput.placeholder = 'พิมพ์ชื่อที่ปรึกษา...';
+                titleInput.placeholder = 'ระบุด้านความเชี่ยวชาญ...';
             } else if (isPosition) {
                 document.getElementById('editor-heading').innerHTML = `<i data-lucide="user" class="w-4 h-4 text-emerald-600"></i> แก้ไขข้อมูลตำแหน่ง`;
+                nameInput.placeholder = 'พิมพ์ชื่อตำแหน่ง / ชื่อบุคคล...';
+                titleInput.placeholder = 'ระบุรายละเอียดตำแหน่งงาน...';
             } else {
                 document.getElementById('editor-heading').innerHTML = `<i data-lucide="building-2" class="w-4 h-4 text-orange-500"></i> แก้ไขข้อมูลหน่วยงาน`;
+                nameInput.placeholder = 'พิมพ์ชื่อหน่วยงาน...';
+                titleInput.placeholder = 'ระบุภารกิจ / คำอธิบาย...';
             }
+            deptInput.placeholder = 'ระบุแท็กแผนก (ถ้ามี) เช่น Dept 1';
             
             const badge = document.getElementById('selected-badge');
             if (isAdvisor) {
@@ -1559,14 +1644,15 @@
             document.getElementById('dept-actions').classList.toggle('hidden', isSideCard);
             document.getElementById('pos-actions').classList.toggle('hidden', !isSideCard);
 
-            document.getElementById('input-name').value = node.name || '';
-            document.getElementById('input-title').value = node.title || '';
-            document.getElementById('input-department').value = node.department || '';
+            nameInput.value = node.name || '';
+            titleInput.value = node.title || '';
+            deptInput.value = node.department || '';
 
             // Avatar preview
             const preview = document.getElementById('editor-avatar-preview');
             const removeBtn = document.getElementById('btn-remove-avatar');
-            preview.style.backgroundColor = node.color || '#10b981';
+            const activeColor = node.color || '#10b981';
+            preview.style.backgroundColor = activeColor;
             if (node.avatar) {
                 preview.innerHTML = `<img src="${node.avatar}" class="w-full h-full object-cover">`;
                 removeBtn.classList.remove('hidden');
@@ -1575,17 +1661,34 @@
                 removeBtn.classList.add('hidden');
             }
 
-            // Color checkmarks
+            // Color checkmarks & Custom Color sync
+            const hexLabel = document.getElementById('current-color-hex');
+            if (hexLabel) hexLabel.textContent = activeColor.toUpperCase();
+
+            const customInput = document.getElementById('input-custom-color');
+            const customWrapper = document.getElementById('custom-color-wrapper');
+            if (customInput) customInput.value = activeColor;
+
+            let isPresetMatch = false;
             document.querySelectorAll('#color-picker button').forEach(btn => {
                 const icon = btn.querySelector('.check-icon');
-                if (btn.dataset.color.toLowerCase() === (node.color || '').toLowerCase()) {
+                if (btn.dataset.color.toLowerCase() === activeColor.toLowerCase()) {
                     btn.classList.add('ring-2', 'ring-orange-500', 'scale-110');
                     icon.classList.remove('hidden');
+                    isPresetMatch = true;
                 } else {
                     btn.classList.remove('ring-2', 'ring-orange-500', 'scale-110');
                     icon.classList.add('hidden');
                 }
             });
+
+            if (customWrapper) {
+                if (!isPresetMatch) {
+                    customWrapper.classList.add('ring-2', 'ring-orange-500', 'scale-110');
+                } else {
+                    customWrapper.classList.remove('ring-2', 'ring-orange-500', 'scale-110');
+                }
+            }
 
             const isRoot = treeData.id === node.id;
             const peerBtn = document.getElementById('btn-add-peer');
@@ -1594,8 +1697,22 @@
             peerBtn.classList.toggle('cursor-not-allowed', isRoot);
         }
 
+        function focusNameInput() {
+            setTimeout(() => {
+                const sidebar = document.getElementById('sidebar');
+                if (sidebar && sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.remove('-translate-x-full');
+                }
+                const nameInput = document.getElementById('input-name');
+                if (nameInput) nameInput.focus();
+            }, 50);
+        }
+
         function selectNode(id, event) {
             if (event) event.stopPropagation();
+            if (selectedId !== id) {
+                cleanupUneditedNewNode(id);
+            }
             selectedId = id;
             renderApp();
         }
@@ -1607,6 +1724,11 @@
             node.name = document.getElementById('input-name').value;
             node.title = document.getElementById('input-title').value;
             node.department = document.getElementById('input-department').value;
+
+            // หากมีการพิมพ์ข้อความแล้ว ให้ปลดสถานะกล่องใหม่ชั่วคราวออก
+            if (pendingNewNodeId === node.id && (node.name.trim() || node.title.trim())) {
+                pendingNewNodeId = null;
+            }
 
             saveToStorage();
             const wrapper = document.getElementById('tree-wrapper');
@@ -1647,15 +1769,15 @@
                 const node = findAnyNode(treeData, selectedId);
                 if (!node) return;
 
-                // หากยังไม่ได้ใส่ GAS URL ให้เก็บเป็น Base64 ชั่วคราวไปก่อน
                 if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) {
                     pushHistory();
                     node.avatar = base64Data;
+                    if (pendingNewNodeId === node.id) pendingNewNodeId = null;
                     saveToStorage();
                     renderApp();
                     label.innerHTML = origLabelHTML;
                     lucide.createIcons();
-                    showToast('อัปโหลดรูปชั่วคราวแล้ว (ใส่ GAS URL เพื่อเก็บลง Drive)');
+                    showToast('อัปโหลดรูปชั่วคราวแล้ว');
                     return;
                 }
 
@@ -1674,6 +1796,7 @@
                     if (res.status === 'success' && res.url) {
                         pushHistory();
                         node.avatar = res.url;
+                        if (pendingNewNodeId === node.id) pendingNewNodeId = null;
                         saveToStorage();
                         renderApp();
                         showToast('อัปโหลดรูปขึ้น Google Drive เรียบร้อยแล้ว');
@@ -1703,29 +1826,31 @@
             }
         }
 
-        // --- Node Actions ---
+        // --- Node Actions (New nodes start blank with placeholder hints) ---
         function addRootNode() {
             pushHistory();
             treeData = {
                 id: generateId('n'),
                 type: 'department',
-                name: 'สำนักงานใหญ่',
-                title: 'หน่วยงานบริหารสูงสุด',
-                department: 'HQ',
+                name: '',
+                title: '',
+                department: '',
                 color: '#2563eb',
                 avatar: null,
                 positions: [],
                 children: []
             };
             selectedId = treeData.id;
+            pendingNewNodeId = treeData.id;
             saveToStorage();
             renderApp();
             resetView();
-            showToast('สร้างหน่วยงานสูงสุดเรียบร้อยแล้ว');
+            focusNameInput();
         }
 
         function addDepartmentNode(parentId, event) {
             if (event) event.stopPropagation();
+            cleanupUneditedNewNode(null);
             const parent = findDepartmentNode(treeData, parentId);
             if (!parent) return;
 
@@ -1733,9 +1858,9 @@
             const newNode = {
                 id: generateId('n'),
                 type: 'department',
-                name: 'หน่วยงานใหม่',
-                title: 'คำอธิบายภารกิจ',
-                department: parent.department || 'Dept',
+                name: '',
+                title: '',
+                department: parent.department || '',
                 color: parent.color || '#10b981',
                 avatar: null,
                 positions: [],
@@ -1745,13 +1870,15 @@
             if (!parent.children) parent.children = [];
             parent.children.push(newNode);
             selectedId = newNode.id;
+            pendingNewNodeId = newNode.id;
             saveToStorage();
             renderApp();
-            showToast('เพิ่มหน่วยงานใหม่แล้ว');
+            focusNameInput();
         }
 
         function addPositionNode(parentId, event) {
             if (event) event.stopPropagation();
+            cleanupUneditedNewNode(null);
             const parent = findDepartmentNode(treeData, parentId);
             if (!parent) return;
 
@@ -1759,9 +1886,9 @@
             const newPos = {
                 id: generateId('p'),
                 type: 'position',
-                name: 'Assistant / ตำแหน่งใหม่',
-                title: 'รายละเอียดตำแหน่ง',
-                department: parent.department || 'Dept',
+                name: '',
+                title: '',
+                department: parent.department || '',
                 color: '#e11d48',
                 avatar: null
             };
@@ -1769,13 +1896,15 @@
             if (!parent.positions) parent.positions = [];
             parent.positions.push(newPos);
             selectedId = newPos.id;
+            pendingNewNodeId = newPos.id;
             saveToStorage();
             renderApp();
-            showToast('เพิ่มตำแหน่งใหม่เรียงด้านข้างแล้ว');
+            focusNameInput();
         }
 
         function addAdvisorNode(parentId, event) {
             if (event) event.stopPropagation();
+            cleanupUneditedNewNode(null);
             const parent = findDepartmentNode(treeData, parentId);
             if (!parent) return;
 
@@ -1783,8 +1912,8 @@
             const newAdvisor = {
                 id: generateId('a'),
                 type: 'advisor',
-                name: 'ที่ปรึกษาใหม่',
-                title: 'รายละเอียดความเชี่ยวชาญ',
+                name: '',
+                title: '',
                 department: 'Advisor',
                 color: '#9333ea',
                 avatar: null
@@ -1793,12 +1922,14 @@
             if (!parent.positions) parent.positions = [];
             parent.positions.push(newAdvisor);
             selectedId = newAdvisor.id;
+            pendingNewNodeId = newAdvisor.id;
             saveToStorage();
             renderApp();
-            showToast('เพิ่มที่ปรึกษาใหม่ (เส้นประ) แล้ว');
+            focusNameInput();
         }
 
         function addPeerNode(nodeId) {
+            cleanupUneditedNewNode(null);
             const parent = findParentOfAny(treeData, nodeId);
             if (!parent) {
                 showToast('หน่วยงานสูงสุดไม่สามารถมีกล่องระดับเดียวกันได้', 'error');
@@ -1812,22 +1943,22 @@
                 const newSide = {
                     id: generateId(isAdv ? 'a' : 'p'),
                     type: currentNode.type,
-                    name: isAdv ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่',
-                    title: currentNode.title || 'รายละเอียดตำแหน่ง',
-                    department: currentNode.department || (isAdv ? 'Advisor' : 'Dept'),
+                    name: '',
+                    title: '',
+                    department: currentNode.department || (isAdv ? 'Advisor' : ''),
                     color: currentNode.color || (isAdv ? '#9333ea' : '#e11d48'),
                     avatar: null
                 };
                 parent.positions.push(newSide);
                 selectedId = newSide.id;
-                showToast(isAdv ? 'เพิ่มที่ปรึกษาในกลุ่มเดียวกันแล้ว' : 'เพิ่มตำแหน่งในกลุ่มเดียวกันแล้ว');
+                pendingNewNodeId = newSide.id;
             } else {
                 const newDept = {
                     id: generateId('n'),
                     type: 'department',
-                    name: 'หน่วยงานใหม่',
-                    title: currentNode ? currentNode.title : 'คำอธิบายภารกิจ',
-                    department: currentNode ? currentNode.department : 'Dept',
+                    name: '',
+                    title: '',
+                    department: currentNode ? currentNode.department : '',
                     color: currentNode ? currentNode.color : '#10b981',
                     avatar: null,
                     positions: [],
@@ -1835,11 +1966,12 @@
                 };
                 parent.children.push(newDept);
                 selectedId = newDept.id;
-                showToast('เพิ่มหน่วยงานระดับเดียวกันแล้ว');
+                pendingNewNodeId = newDept.id;
             }
 
             saveToStorage();
             renderApp();
+            focusNameInput();
         }
 
         function confirmDeleteNode(id) {
@@ -1848,13 +1980,15 @@
             const isSide = node.type === 'position' || node.type === 'advisor';
             const isAdv = node.type === 'advisor';
             const hasSub = !isSide && ((node.children && node.children.length > 0) || (node.positions && node.positions.length > 0));
+            const displayName = node.name || (isAdv ? 'ที่ปรึกษาใหม่' : (isSide ? 'ตำแหน่งใหม่' : 'หน่วยงานใหม่'));
             const message = hasSub
-                ? `คุณต้องการลบหน่วยงาน "${node.name}" พร้อมตำแหน่ง ที่ปรึกษา และหน่วยงานย่อยทั้งหมดหรือไม่?`
-                : `คุณต้องการลบ "${node.name}" ใช่หรือไม่?`;
+                ? `คุณต้องการลบหน่วยงาน "${displayName}" พร้อมตำแหน่ง ที่ปรึกษา และหน่วยงานย่อยทั้งหมดหรือไม่?`
+                : `คุณต้องการลบ "${displayName}" ใช่หรือไม่?`;
 
             const title = isAdv ? 'ยืนยันการลบที่ปรึกษา' : (isSide ? 'ยืนยันการลบตำแหน่ง' : 'ยืนยันการลบหน่วยงาน');
             openModal(title, message, () => {
                 pushHistory();
+                if (pendingNewNodeId === id) pendingNewNodeId = null;
                 if (treeData.id === id) {
                     treeData = null;
                     selectedId = null;
@@ -1871,6 +2005,7 @@
 
         function loadSampleData() {
             pushHistory();
+            pendingNewNodeId = null;
             treeData = getSampleData();
             selectedId = 'n-staff';
             saveToStorage();
@@ -1882,6 +2017,7 @@
         function confirmClearAll() {
             openModal('ล้างกระดาน', 'คุณแน่ใจหรือไม่ว่าต้องการล้างผังบนกระดานทั้งหมด?', () => {
                 pushHistory();
+                pendingNewNodeId = null;
                 treeData = null;
                 selectedId = null;
                 saveToStorage();
@@ -1890,13 +2026,17 @@
             });
         }
 
-        // --- Pan & Zoom Logic ---
+        // --- Pan & Zoom Logic (Also deselects & cleans up empty new node when clicking canvas background) ---
         function setupPanAndZoom() {
             const container = document.getElementById('canvas-container');
+            let pointerDownX = 0;
+            let pointerDownY = 0;
 
             container.addEventListener('mousedown', (e) => {
                 if (e.target.closest('.node-card') || e.target.closest('button')) return;
                 isDraggingCanvas = true;
+                pointerDownX = e.clientX;
+                pointerDownY = e.clientY;
                 startX = e.clientX - translateX;
                 startY = e.clientY - translateY;
             });
@@ -1908,7 +2048,16 @@
                 applyTransform();
             });
 
-            window.addEventListener('mouseup', () => {
+            window.addEventListener('mouseup', (e) => {
+                if (isDraggingCanvas) {
+                    const movedDist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+                    if (movedDist < 5 && pendingNewNodeId) {
+                        const parentOfPending = findParentOfAny(treeData, pendingNewNodeId);
+                        cleanupUneditedNewNode(null);
+                        selectedId = parentOfPending ? parentOfPending.id : (treeData ? treeData.id : null);
+                        renderApp();
+                    }
+                }
                 isDraggingCanvas = false;
             });
 
@@ -1916,6 +2065,8 @@
                 if (e.target.closest('.node-card') || e.target.closest('button')) return;
                 if (e.touches.length === 1) {
                     isDraggingCanvas = true;
+                    pointerDownX = e.touches[0].clientX;
+                    pointerDownY = e.touches[0].clientY;
                     startX = e.touches[0].clientX - translateX;
                     startY = e.touches[0].clientY - translateY;
                 }
@@ -1960,6 +2111,9 @@
 
         // --- Export PNG ---
         async function exportToPNG() {
+            cleanupUneditedNewNode(null);
+            renderApp();
+
             if (!treeData) {
                 showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error');
                 return;
