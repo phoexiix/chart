@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Org Chart Builder</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: #94a3b8;
+      --advisor-line: #c084fc;
+      --border: #94a3b8;
+      --ui-border: #334155;
+      --accent: #3b82f6;
+      --success: #10b981;
+      --drop: #fb923c;
+      --dot: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; overflow: hidden; }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sidebar-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-box {
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+    .btn {
+      border: 1px solid var(--ui-border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.success { background: var(--success); color: #06281e; border-color: var(--success); font-weight: 700; }
+    .btn.danger { color: #f87171; border-color: #ef4444; background: transparent; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .field input {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .tree-list, .history-list {
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+      background: var(--panel-2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tree-item {
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .tree-item:hover { background: rgba(59, 130, 246, 0.18); }
+    .tree-item.active { background: var(--accent); color: #fff; }
+    .history-item {
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--ui-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .history-item.current { border-color: var(--success); }
+    .history-meta { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+    .history-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-time { font-size: 11px; color: var(--muted); }
+    .history-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      padding: 4px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid var(--ui-border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .mini-btn.del { color: #f87171; border-color: #7f1d1d; }
+
+    .avatar-row { display: flex; align-items: center; gap: 10px; }
+    .avatar-preview {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: auto;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      padding: 40px 48px;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--ui-border);
+      padding: 7px 10px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+    }
+    .status-text { font-size: 12px; color: var(--muted); }
+
+    .org-root { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; min-width: max-content; }
+    .node-block { display: flex; flex-direction: column; gap: 14px; position: relative; }
+    .node-top { display: flex; align-items: flex-start; gap: 28px; }
+    .card {
+      width: 255px;
+      background: var(--panel);
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card.selected { outline: 3px solid var(--accent); }
+    .card.drag-over { outline: 3px dashed var(--drop); }
+    .card-info { min-width: 0; flex: 1; }
+    .card-title { font-weight: 700; font-size: 14px; word-break: break-word; }
+    .card-role { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-top: 6px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--ui-border);
+      color: var(--text);
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      padding-left: 28px;
+      border-left: 3px solid var(--line);
+    }
+    .side-card {
+      width: 245px;
+      background: var(--panel);
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      position: relative;
+      cursor: grab;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .side-card.advisor { border-style: dashed; border-color: var(--advisor-line); }
+    .side-card.selected { outline: 3px solid var(--accent); }
+    .side-card::before {
+      content: "";
+      position: absolute;
+      left: -28px;
+      top: 50%;
+      width: 28px;
+      border-top: 3px solid var(--line);
+    }
+    .side-card.advisor::before { border-top: 3px dashed var(--advisor-line); }
+    .drop-before { border-top: 4px solid var(--drop) !important; }
+    .drop-after { border-bottom: 4px solid var(--drop) !important; }
+
+    .children-wrap {
+      margin-left: 36px;
+      padding-left: 24px;
+      border-left: 3px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .child-row { position: relative; }
+    .child-row::before {
+      content: "";
+      position: absolute;
+      left: -24px;
+      top: 32px;
+      width: 24px;
+      border-top: 3px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <strong>ผังองค์กร (Cloud)</strong>
+        <button class="btn" id="undoBtn" type="button">Undo</button>
+      </div>
+      <div class="sidebar-body">
+        <!-- ส่วนบันทึกและประวัติผังบน Google Sheets -->
+        <div class="section-box">
+          <div class="section-title">บันทึกผังบนเว็บ (Google Sheets)</div>
+          <div class="field">
+            <span>ชื่อผังองค์กร</span>
+            <input id="chartTitleInput" type="text" placeholder="เช่น โครงสร้างบริษัท 2026" />
+          </div>
+          <div class="btn-row">
+            <button class="btn success" id="saveCloudBtn" type="button">บันทึกผัง</button>
+            <button class="btn" id="newChartBtn" type="button">+ สร้างใหม่</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="section-title">ประวัติผังที่บันทึกไว้</span>
+            <button class="mini-btn" id="refreshHistoryBtn" type="button">รีเฟรช</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="status-text" style="padding:6px;">กำลังโหลดประวัติ...</div>
+          </div>
+        </div>
+
+        <!-- ส่วนเพิ่ม/แก้ไขโหนด -->
+        <div class="section-box">
+          <div class="section-title">จัดการหน่วยงานและตำแหน่ง</div>
+          <div class="btn-row">
+            <button class="btn primary" id="addDeptBtn" type="button">+ เพิ่มหน่วยงาน</button>
+            <button class="btn" id="addRoleBtn" type="button">+ เพิ่มตำแหน่ง</button>
+          </div>
+          <button class="btn" id="addAdvisorBtn" type="button">+ เพิ่มที่ปรึกษา (เส้นประ)</button>
+
+          <div class="field">
+            <span>รูปภาพ (อัปโหลดเก็บลง Google Drive)</span>
+            <div class="avatar-row">
+              <div id="avatarPreviewBox"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="avatarFileInput" type="file" accept="image/*" style="display:none;" />
+                <button class="mini-btn" id="uploadAvatarBtn" type="button">อัปโหลดรูป</button>
+                <button class="mini-btn del" id="removeAvatarBtn" type="button">ลบรูป</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span>ชื่อหน่วยงาน / ตำแหน่ง</span>
+            <input id="nameInput" type="text" />
+          </div>
+          <div class="field">
+            <span>รายละเอียด / สายงาน</span>
+            <input id="roleInput" type="text" />
+          </div>
+          <button class="btn danger" id="deleteBtn" type="button">ลบรายการที่เลือก</button>
+        </div>
+
+        <div class="field"><span>โครงสร้างทั้งหมด (คลิกเพื่อเลือก)</span></div>
+        <div class="tree-list" id="treeList"></div>
+      </div>
+    </aside>
+
+    <main class="canvas-wrap">
+      <div class="toolbar">
+        <button class="btn" id="resetBtn" type="button">รีเซ็ตตัวอย่าง</button>
+        <span class="status-text" id="statusText">พร้อมใช้งาน</span>
+      </div>
+      <div class="org-root" id="chart"></div>
+    </main>
+  </div>
+
+  <script>
+    // ใส่ URL ของ Google Apps Script Web App ที่ Deploy แล้วตรงนี้
+    const GAS_URL = "https://script.google.com/macros/s/AKfycby0lyK64xaOwZdERBxGUBgnI8ycTbFLIY_A8kLF-yoIQgToL9lIbsm7Tt4VFCSvvoImGg/exec";
+
+    const initialData = () => ({
+      id: "root",
+      name: "สำนักงานเลขานุการผู้บัญชาการ",
+      role: "ส่วนปฏิบัติการพิเศษ",
+      avatar: "",
+      sides: [
+        { id: "adv1", kind: "advisor", name: "ที่ปรึกษาพิเศษ", role: "ให้คำปรึกษาเชิงยุทธศาสตร์", avatar: "" },
+        { id: "pos1", kind: "position", name: "Assistant", role: "Secretary / Assistant", avatar: "" },
+        { id: "pos2", kind: "position", name: "Staff Officer", role: "ประสานงานแผน", avatar: "" }
+      ],
+      children: [
+        {
+          id: "dept1",
+          name: "สำนักงานเสนาธิการ",
+          role: "ปฏิบัติการหลัก",
+          avatar: "",
+          sides: [],
+          children: []
+        }
+      ]
+    });
+
+    let currentChartId = null; // null = ผังใหม่ยังไม่เคยบันทึกขึ้นเว็บ
+    let state = initialData();
+    let selectedId = state.id;
+    let historyStack = [];
+    let dragPayload = null;
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function pushUndo() {
+      historyStack.push(JSON.stringify(state));
+      if (historyStack.length > 30) historyStack.shift();
+    }
+
+    function findDept(node, id) {
+      if (node.id === id) return node;
+      for (const ch of node.children || []) {
+        const found = findDept(ch, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function findSideOwner(node, sideId) {
+      const idx = (node.sides || []).findIndex(s => s.id === sideId);
+      if (idx !== -1) return { owner: node, index: idx, item: node.sides[idx] };
+      for (const ch of node.children || []) {
+        const found = findSideOwner(ch, sideId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function getSelectedTarget() {
+      const dept = findDept(state, selectedId);
+      if (dept) return dept;
+      const side = findSideOwner(state, selectedId);
+      return side ? side.item : state;
+    }
+
+    function removeDept(parent, id) {
+      if (!parent.children) return false;
+      const idx = parent.children.findIndex(c => c.id === id);
+      if (idx !== -1) {
+        parent.children.splice(idx, 1);
+        return true;
+      }
+      return parent.children.some(c => removeDept(c, id));
+    }
+
+    function isDescendant(parent, targetId) {
+      if (parent.id === targetId) return true;
+      return (parent.children || []).some(c => isDescendant(c, targetId));
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function avatarHtml(item) {
+      if (item.avatar) {
+        return `<img class="avatar-preview" src="${esc(item.avatar)}" alt="" />`;
+      }
+      const ch = (item.name || "?").trim().charAt(0).toUpperCase();
+      return `<div class="avatar-preview">${esc(ch)}</div>`;
+    }
+
+    function addSide(kind) {
+      const target = findDept(state, selectedId) || state;
+      pushUndo();
+      const item = {
+        id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        kind,
+        name: kind === "advisor" ? "ที่ปรึกษาใหม่" : "ตำแหน่งใหม่",
+        role: kind === "advisor" ? "สายที่ปรึกษา" : "รายละเอียดตำแหน่ง",
+        avatar: ""
+      };
+      target.sides = target.sides || [];
+      target.sides.push(item);
+      selectedId = item.id;
+      render();
+    }
+
+    function addDept() {
+      const target = findDept(state, selectedId) || state;
+      pushUndo();
+      const node = {
+        id: "d_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name: "หน่วยงานใหม่",
+        role: "ส่วนงาน",
+        avatar: "",
+        sides: [],
+        children: []
+      };
+      target.children = target.children || [];
+      target.children.push(node);
+      selectedId = node.id;
+      render();
+    }
+
+    function renderTreeList() {
+      const box = document.getElementById("treeList");
+      box.innerHTML = "";
+      const walk = (node, depth) => {
+        const row = document.createElement("div");
+        row.className = "tree-item" + (node.id === selectedId ? " active" : "");
+        row.style.paddingLeft = (8 + depth * 14) + "px";
+        row.textContent = node.name;
+        row.onclick = () => { selectedId = node.id; render(); };
+        box.appendChild(row);
+        (node.sides || []).forEach(s => {
+          const sRow = document.createElement("div");
+          sRow.className = "tree-item" + (s.id === selectedId ? " active" : "");
+          sRow.style.paddingLeft = (22 + depth * 14) + "px";
+          sRow.textContent = (s.kind === "advisor" ? "[ที่ปรึกษา] " : "[ตำแหน่ง] ") + s.name;
+          sRow.onclick = () => { selectedId = s.id; render(); };
+          box.appendChild(sRow);
+        });
+        (node.children || []).forEach(c => walk(c, depth + 1));
+      };
+      walk(state, 0);
+    }
+
+    function renderNode(node) {
+      const block = document.createElement("div");
+      block.className = "node-block";
+
+      const top = document.createElement("div");
+      top.className = "node-top";
+
+      const card = document.createElement("div");
+      card.className = "card" + (node.id === selectedId ? " selected" : "");
+      card.draggable = node.id !== state.id;
+      card.innerHTML = `
+        ${avatarHtml(node)}
+        <div class="card-info">
+          <div class="card-title">${esc(node.name)}</div>
+          <div class="card-role">${esc(node.role || "")}</div>
+          <span class="badge">หน่วยงาน</span>
+        </div>
+      `;
+      card.onclick = (e) => { e.stopPropagation(); selectedId = node.id; render(); };
+
+      card.ondragstart = (e) => { e.stopPropagation(); dragPayload = { type: "dept", id: node.id }; };
+      card.ondragover = (e) => { e.preventDefault(); card.classList.add("drag-over"); };
+      card.ondragleave = () => card.classList.remove("drag-over");
+      card.ondrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove("drag-over");
+        if (!dragPayload) return;
+        pushUndo();
+        if (dragPayload.type === "dept") {
+          if (dragPayload.id === node.id || isDescendant(findDept(state, dragPayload.id) || {}, node.id)) return;
+          const moving = findDept(state, dragPayload.id);
+          if (!moving) return;
+          const clone = JSON.parse(JSON.stringify(moving));
+          removeDept(state, dragPayload.id);
+          node.children.push(clone);
+        } else if (dragPayload.type === "side") {
+          const found = findSideOwner(state, dragPayload.id);
+          if (!found) return;
+          found.owner.sides.splice(found.index, 1);
+          node.sides.push(found.item);
+        }
+        dragPayload = null;
+        render();
+      };
+
+      top.appendChild(card);
+
+      if (node.sides && node.sides.length) {
+        const stack = document.createElement("div");
+        stack.className = "side-stack";
+        node.sides.forEach((side) => {
+          const sCard = document.createElement("div");
+          sCard.className = "side-card" + (side.kind === "advisor" ? " advisor" : "") + (side.id === selectedId ? " selected" : "");
+          sCard.draggable = true;
+          sCard.innerHTML = `
+            ${avatarHtml(side)}
+            <div class="card-info">
+              <div class="card-title">${esc(side.name)}</div>
+              <div class="card-role">${esc(side.role || "")}</div>
+              <span class="badge">${side.kind === "advisor" ? "ที่ปรึกษา (เส้นประ)" : "ตำแหน่ง"}</span>
+            </div>
+          `;
+          sCard.onclick = (e) => { e.stopPropagation(); selectedId = side.id; render(); };
+
+          sCard.ondragstart = (e) => { e.stopPropagation(); dragPayload = { type: "side", id: side.id }; };
+          sCard.ondragover = (e) => {
+            e.preventDefault();
+            const rect = sCard.getBoundingClientRect();
+            const before = e.clientY < rect.top + rect.height / 2;
+            sCard.classList.toggle("drop-before", before);
+            sCard.classList.toggle("drop-after", !before);
+          };
+          sCard.ondragleave = () => sCard.classList.remove("drop-before", "drop-after");
+          sCard.ondrop = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = sCard.getBoundingClientRect();
+            const insertBefore = e.clientY < rect.top + rect.height / 2;
+            sCard.classList.remove("drop-before", "drop-after");
+            if (!dragPayload || dragPayload.type !== "side" || dragPayload.id === side.id) return;
+            const src = findSideOwner(state, dragPayload.id);
+            if (!src) return;
+            pushUndo();
+            src.owner.sides.splice(src.index, 1);
+            let targetIdx = node.sides.findIndex(x => x.id === side.id);
+            if (targetIdx === -1) targetIdx = node.sides.length;
+            if (!insertBefore) targetIdx += 1;
+            node.sides.splice(targetIdx, 0, src.item);
+            dragPayload = null;
+            render();
+          };
+          stack.appendChild(sCard);
+        });
+        top.appendChild(stack);
+      }
+
+      block.appendChild(top);
+
+      if (node.children && node.children.length) {
+        const chWrap = document.createElement("div");
+        chWrap.className = "children-wrap";
+        node.children.forEach(ch => {
+          const row = document.createElement("div");
+          row.className = "child-row";
+          row.appendChild(renderNode(ch));
+          chWrap.appendChild(row);
+        });
+        block.appendChild(chWrap);
+      }
+      return block;
+    }
+
+    function syncInputs() {
+      const target = getSelectedTarget();
+      document.getElementById("nameInput").value = target.name || "";
+      document.getElementById("roleInput").value = target.role || "";
+      document.getElementById("avatarPreviewBox").innerHTML = avatarHtml(target);
+    }
+
+    function render() {
+      const chart = document.getElementById("chart");
+      chart.innerHTML = "";
+      chart.appendChild(renderNode(state));
+      renderTreeList();
+      syncInputs();
+    }
+
+    // ===== Cloud API (Google Apps Script) =====
+    async function loadHistoryList() {
+      const box = document.getElementById("historyList");
+      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
+        box.innerHTML = `<div class="status-text" style="padding:6px;">กรุณาใส่ GAS_URL ก่อนใช้งาน Cloud</div>`;
+        return;
+      }
+      try {
+        box.innerHTML = `<div class="status-text" style="padding:6px;">กำลังโหลด...</div>`;
+        const res = await fetch(`${GAS_URL}?action=list`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "โหลดไม่สำเร็จ");
+
+        if (!json.items.length) {
+          box.innerHTML = `<div class="status-text" style="padding:6px;">ยังไม่มีประวัติผังที่บันทึก</div>`;
+          return;
+        }
+        box.innerHTML = "";
+        json.items.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "history-item" + (item.id === currentChartId ? " current" : "");
+          row.innerHTML = `
+            <div class="history-meta">
+              <div class="history-name">${esc(item.title)}</div>
+              <div class="history-time">${esc(item.updatedAt)}</div>
+            </div>
+            <div class="history-actions">
+              <button class="mini-btn" type="button" data-act="edit">แก้ไข</button>
+              <button class="mini-btn del" type="button" data-act="del">ลบ</button>
+            </div>
+          `;
+          row.querySelector('[data-act="edit"]').onclick = () => loadChartById(item.id);
+          row.querySelector('[data-act="del"]').onclick = () => deleteChartById(item.id, item.title);
+          box.appendChild(row);
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="status-text" style="padding:6px;color:#f87171;">โหลดไม่สำเร็จ: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function loadChartById(id) {
+      try {
+        setStatus("กำลังโหลดผัง...");
+        const res = await fetch(`${GAS_URL}?action=get&id=${encodeURIComponent(id)}`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "ไม่พบผัง");
+
+        currentChartId = json.item.id;
+        state = json.item.data;
+        selectedId = state.id;
+        historyStack = [];
+        document.getElementById("chartTitleInput").value = json.item.title || "";
+        render();
+        loadHistoryList();
+        setStatus("โหลดผัง \"" + json.item.title + "\" เรียบร้อย");
+      } catch (err) {
+        setStatus("เกิดข้อผิดพลาด: " + err.message);
+      }
+    }
+
+    async function saveChartToCloud() {
+      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
+        alert("กรุณาใส่ GAS_URL ในโค้ด index.html ก่อนบันทึกขึ้นเว็บ");
+        return;
+      }
+      const titleInput = document.getElementById("chartTitleInput");
+      const title = titleInput.value.trim() || state.name || "ผังองค์กรใหม่";
+      titleInput.value = title;
+
+      const btn = document.getElementById("saveCloudBtn");
+      btn.disabled = true;
+      setStatus("กำลังบันทึกผังขึ้น Google Sheets...");
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "save",
+            id: currentChartId,
+            title: title,
+            data: state
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "บันทึกไม่สำเร็จ");
+
+        currentChartId = json.id;
+        setStatus("บันทึก \"" + json.title + "\" แล้ว (" + json.updatedAt + ")");
+        loadHistoryList();
+      } catch (err) {
+        setStatus("บันทึกไม่สำเร็จ: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteChartById(id, title) {
+      if (!confirm(`ต้องการลบผัง "${title}" ใช่หรือไม่?`)) return;
+      try {
+        setStatus("กำลังลบ...");
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", id: id })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "ลบไม่สำเร็จ");
+        if (currentChartId === id) currentChartId = null;
+        loadHistoryList();
+        setStatus("ลบผังเรียบร้อย");
+      } catch (err) {
+        setStatus("ลบไม่สำเร็จ: " + err.message);
+      }
+    }
+
+    // อัปโหลดรูปภาพเข้า Google Drive
+    document.getElementById("uploadAvatarBtn").onclick = () => {
+      document.getElementById("avatarFileInput").click();
+    };
+    document.getElementById("avatarFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
+        alert("กรุณาใส่ GAS_URL ก่อนอัปโหลดรูปเข้า Google Drive");
+        e.target.value = "";
+        return;
+      }
+      setStatus("กำลังอัปโหลดรูปขึ้น Google Drive...");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result).split(",")[1];
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "uploadImage",
+              base64: base64,
+              mimeType: file.type || "image/png",
+              fileName: file.name
+            })
+          });
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || "อัปโหลดรูปไม่สำเร็จ");
+          const target = getSelectedTarget();
+          target.avatar = json.url;
+          render();
+          setStatus("อัปโหลดรูปเรียบร้อย (อย่าลืมกดบันทึกผัง)");
+        } catch (err) {
+          setStatus("อัปโหลดรูปไม่สำเร็จ: " + err.message);
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("removeAvatarBtn").onclick = () => {
+      const target = getSelectedTarget();
+      if (!target.avatar) return;
+      pushUndo();
+      target.avatar = "";
+      render();
+    };
+
+    // ===== Event listeners =====
+    document.getElementById("nameInput").addEventListener("input", (e) => {
+      const target = getSelectedTarget();
+      target.name = e.target.value;
+      render();
+    });
+    document.getElementById("roleInput").addEventListener("input", (e) => {
+      const target = getSelectedTarget();
+      target.role = e.target.value;
+      render();
+    });
+
+    document.getElementById("addDeptBtn").onclick = addDept;
+    document.getElementById("addRoleBtn").onclick = () => addSide("position");
+    document.getElementById("addAdvisorBtn").onclick = () => addSide("advisor");
+    document.getElementById("saveCloudBtn").onclick = saveChartToCloud;
+    document.getElementById("refreshHistoryBtn").onclick = loadHistoryList;
+
+    document.getElementById("newChartBtn").onclick = () => {
+      currentChartId = null;
+      state = { id: "root", name: "หน่วยงานหลัก", role: "ส่วนบริหาร", avatar: "", sides: [], children: [] };
+      selectedId = state.id;
+      historyStack = [];
+      document.getElementById("chartTitleInput").value = "";
+      render();
+      loadHistoryList();
+      setStatus("เริ่มสร้างผังใหม่ (กดบันทึกผังเพื่อเพิ่มลงประวัติ)");
+    };
+
+    document.getElementById("deleteBtn").onclick = () => {
+      if (selectedId === state.id) return;
+      pushUndo();
+      const sideOwner = findSideOwner(state, selectedId);
+      if (sideOwner) sideOwner.owner.sides.splice(sideOwner.index, 1);
+      else removeDept(state, selectedId);
+      selectedId = state.id;
+      render();
+    };
+
+    document.getElementById("undoBtn").onclick = () => {
+      const prev = historyStack.pop();
+      if (!prev) return;
+      state = JSON.parse(prev);
+      selectedId = state.id;
+      render();
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      pushUndo();
+      state = initialData();
+      selectedId = state.id;
+      render();
+    };
+
+    render();
+    loadHistoryList();
+  </script>
+</body>
+</html>
