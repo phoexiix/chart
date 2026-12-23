@@ -473,21 +473,6 @@
                     <input type="text" id="input-department" oninput="updateSelectedNode()" placeholder="ระบุแท็กแผนก (ถ้ามี) เช่น Dept 1" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
                 </div>
 
-                <!-- Card Width Control -->
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-semibold text-slate-600">ความกว้างกรอบการ์ด</label>
-                        <span id="current-width-label" class="text-[10px] font-mono text-slate-400">224px</span>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5 mb-2">
-                        <button type="button" onclick="setNodeWidth(192)" data-width="192" class="width-preset-btn py-1.5 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">เล็ก</button>
-                        <button type="button" onclick="setNodeWidth(224)" data-width="224" class="width-preset-btn py-1.5 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">กลาง</button>
-                        <button type="button" onclick="setNodeWidth(272)" data-width="272" class="width-preset-btn py-1.5 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">ใหญ่</button>
-                        <button type="button" onclick="setNodeWidth(320)" data-width="320" class="width-preset-btn py-1.5 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">กว้างพิเศษ</button>
-                    </div>
-                    <input type="range" id="input-card-width" min="176" max="380" step="8" value="224" oninput="previewNodeWidth(this.value)" onchange="setNodeWidth(this.value)" class="w-full accent-orange-500 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
-                </div>
-
                 <!-- Color Theme Picker -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
@@ -518,12 +503,22 @@
                         </button>
                     </div>
 
-                    <!-- Multi-row Sibling Toggle Button -->
-                    <div id="row-break-control" class="hidden">
-                        <button id="btn-toggle-row-break" onclick="toggleRowBreak(selectedId)" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors">
-                            <i data-lucide="wrap-text" class="w-3.5 h-3.5"></i>
-                            <span id="label-row-break">จัดลงบรรทัดใหม่ (ระดับสั่งการเดิม)</span>
-                        </button>
+                    <!-- Multi-row Sibling Layout Controls -->
+                    <div id="row-break-control" class="hidden space-y-1.5">
+                        <p class="text-[10px] font-semibold text-indigo-600 flex items-center gap-1">
+                            <i data-lucide="rows-3" class="w-3 h-3"></i>
+                            จัดบรรทัดหน่วยงาน (ระดับสั่งการเดียวกัน)
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-move-prev-row" onclick="moveNodeToPrevRow(selectedId)" class="flex items-center justify-center gap-1 px-2.5 py-2 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors">
+                                <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                ขึ้นบรรทัดบน
+                            </button>
+                            <button id="btn-move-next-row" onclick="moveNodeToNextRow(selectedId)" class="flex items-center justify-center gap-1 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors">
+                                <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                ลงบรรทัดใหม่
+                            </button>
+                        </div>
                     </div>
 
                     <div id="pos-actions" class="hidden">
@@ -562,9 +557,27 @@
 
         </div>
 
-        <!-- Sidebar Footer (Export & Print) -->
-        <div class="p-4 border-t border-slate-200 bg-white space-y-2">
-            <div class="grid grid-cols-2 gap-2">
+        <!-- Sidebar Footer (Global Card Width Control + Export & Print) -->
+        <div class="p-4 border-t border-slate-200 bg-white space-y-3">
+            <!-- Global Department Card Width Control -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                        <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-orange-500"></i>
+                        ปรับขนาดกรอบหน่วยงานทั้งหมด
+                    </label>
+                    <span id="current-width-label" class="text-[10px] font-mono text-slate-500">224px</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 mb-1.5">
+                    <button type="button" onclick="setGlobalDeptWidth(192)" data-width="192" class="width-preset-btn py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">เล็ก</button>
+                    <button type="button" onclick="setGlobalDeptWidth(224)" data-width="224" class="width-preset-btn py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">กลาง</button>
+                    <button type="button" onclick="setGlobalDeptWidth(272)" data-width="272" class="width-preset-btn py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">ใหญ่</button>
+                    <button type="button" onclick="setGlobalDeptWidth(320)" data-width="320" class="width-preset-btn py-1 text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">กว้างพิเศษ</button>
+                </div>
+                <input type="range" id="input-card-width" min="176" max="380" step="8" value="224" oninput="previewGlobalDeptWidth(this.value)" onchange="setGlobalDeptWidth(this.value)" class="w-full accent-orange-500 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                 <button onclick="exportToPNG()" id="btn-export-png" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors">
                     <i data-lucide="download" class="w-4 h-4"></i>
                     ส่งออก PNG
@@ -687,6 +700,7 @@
         const STORAGE_KEY = 'orgchart_builder_data_v2';
         const CURRENT_CHART_META_KEY = 'orgchart_current_meta_v1';
         const THEME_KEY = 'orgchart_builder_theme';
+        const DEPT_WIDTH_KEY = 'orgchart_global_dept_width_v1';
         const DEFAULT_CARD_WIDTH = 224;
         const COLOR_THEMES = [
             { id: 'emerald', hex: '#10b981', name: 'เขียวมรกต' },
@@ -712,7 +726,6 @@
                 title: 'ส่วนปฏิบัติการพิเศษ',
                 department: 'HQ',
                 color: '#2563eb',
-                width: 240,
                 avatar: null,
                 positions: [],
                 children: [
@@ -723,7 +736,6 @@
                         title: 'ปฏิบัติการพิเศษ',
                         department: 'Dept 1',
                         color: '#10b981',
-                        width: 224,
                         avatar: null,
                         positions: [
                             {
@@ -733,7 +745,6 @@
                                 title: 'Secretary / Assistant',
                                 department: 'Dept 1',
                                 color: '#e11d48',
-                                width: 224,
                                 avatar: null
                             },
                             {
@@ -743,7 +754,6 @@
                                 title: 'เจ้าหน้าที่ประสานงาน',
                                 department: 'Dept 1',
                                 color: '#f97316',
-                                width: 224,
                                 avatar: null
                             },
                             {
@@ -753,7 +763,6 @@
                                 title: 'ด้านยุทธศาสตร์และแผนงาน',
                                 department: 'Advisor',
                                 color: '#9333ea',
-                                width: 224,
                                 avatar: null
                             }
                         ],
@@ -765,7 +774,6 @@
                                 title: 'ฝ่ายวิเคราะห์ข้อมูล',
                                 department: 'Dept 1',
                                 color: '#334155',
-                                width: 224,
                                 avatar: null,
                                 positions: [],
                                 children: []
@@ -777,7 +785,6 @@
                                 title: 'ฝ่ายปฏิบัติการภาคสนาม',
                                 department: 'Dept 1',
                                 color: '#334155',
-                                width: 224,
                                 avatar: null,
                                 positions: [],
                                 children: []
@@ -791,7 +798,6 @@
                         title: 'งานบริหารและทรัพยากร',
                         department: 'Dept 2',
                         color: '#4f46e5',
-                        width: 224,
                         avatar: null,
                         positions: [
                             {
@@ -801,7 +807,6 @@
                                 title: 'หัวหน้างานธุรการ',
                                 department: 'Dept 2',
                                 color: '#d97706',
-                                width: 224,
                                 avatar: null
                             }
                         ],
@@ -816,6 +821,7 @@
         let selectedId = null;
         let pendingNewNodeId = null;
         let currentChartId = null;
+        let globalDeptWidth = DEFAULT_CARD_WIDTH;
         let historyStack = [];
         let draggedNodeId = null;
         let draggedNodeType = null;
@@ -834,6 +840,7 @@
             lucide.createIcons();
             initColorPicker();
             loadFromStorage();
+            syncGlobalWidthUI();
             setupPanAndZoom();
             setupMobileSidebar();
             renderApp();
@@ -962,7 +969,6 @@
                         title: '',
                         department: '',
                         color: '#2563eb',
-                        width: DEFAULT_CARD_WIDTH,
                         avatar: null,
                         positions: [],
                         children: []
@@ -1170,6 +1176,10 @@
 
         function loadFromStorage() {
             try {
+                const savedWidth = localStorage.getItem(DEPT_WIDTH_KEY);
+                if (savedWidth) {
+                    globalDeptWidth = parseInt(savedWidth, 10) || DEFAULT_CARD_WIDTH;
+                }
                 const saved = localStorage.getItem(STORAGE_KEY);
                 const savedMeta = localStorage.getItem(CURRENT_CHART_META_KEY);
                 if (savedMeta) {
@@ -1195,6 +1205,7 @@
         function saveToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(treeData));
+                localStorage.setItem(DEPT_WIDTH_KEY, String(globalDeptWidth));
                 const chartName = document.getElementById('input-chart-name') ? document.getElementById('input-chart-name').value : '';
                 localStorage.setItem(CURRENT_CHART_META_KEY, JSON.stringify({
                     id: currentChartId,
@@ -1283,7 +1294,7 @@
         }
 
         function getInitials(name) {
-            if (!name || !name.trim()) return '+';
+            if (!name || !name.trim()) return '';
             const clean = name.trim();
             const parts = clean.split(/\s+/);
             if (parts.length >= 2) {
@@ -1292,7 +1303,7 @@
             return clean.charAt(0).toUpperCase();
         }
 
-        // --- Multi-row Sibling Grouping ---
+        // --- Multi-row Sibling Grouping & Row Movement ---
         function groupChildrenIntoTiers(children) {
             const tiers = [];
             let currentTier = [];
@@ -1308,20 +1319,85 @@
             return tiers;
         }
 
-        function toggleRowBreak(nodeId) {
-            const node = findDepartmentNode(treeData, nodeId);
+        function getNodeRowPosition(parent, nodeId) {
+            if (!parent || !parent.children) return null;
+            const tiers = groupChildrenIntoTiers(parent.children);
+            for (let r = 0; r < tiers.length; r++) {
+                const c = tiers[r].findIndex(item => item.id === nodeId);
+                if (c !== -1) {
+                    return { tiers, rowIndex: r, colIndex: c };
+                }
+            }
+            return null;
+        }
+
+        function rebuildChildrenFromTiers(parent, tiers) {
+            const flat = [];
+            tiers.forEach((tier, rIdx) => {
+                tier.forEach((item, cIdx) => {
+                    item.newRow = (rIdx > 0 && cIdx === 0);
+                    flat.push(item);
+                });
+            });
+            parent.children = flat;
+        }
+
+        function moveNodeToNextRow(nodeId) {
             const parent = findParentOfAny(treeData, nodeId);
-            if (!node || !parent || !parent.children) return;
-            const idx = parent.children.findIndex(c => c.id === nodeId);
-            if (idx <= 0) {
-                showToast('หน่วยงานแรกสุดของกลุ่มอยู่บรรทัดบนสุดแล้ว', 'error');
+            const info = getNodeRowPosition(parent, nodeId);
+            if (!info) return;
+
+            const { tiers, rowIndex, colIndex } = info;
+            if (tiers[rowIndex].length <= 1 && rowIndex === tiers.length - 1) {
+                showToast('หน่วยงานนี้อยู่บรรทัดล่างสุดเพียงหน่วยเดียวแล้ว', 'error');
                 return;
             }
+
             pushHistory();
-            node.newRow = !node.newRow;
+            const [movedNode] = tiers[rowIndex].splice(colIndex, 1);
+            if (tiers[rowIndex].length === 0) {
+                tiers.splice(rowIndex, 1);
+                if (rowIndex < tiers.length) {
+                    tiers[rowIndex].push(movedNode);
+                } else {
+                    tiers.push([movedNode]);
+                }
+            } else {
+                if (rowIndex + 1 < tiers.length) {
+                    tiers[rowIndex + 1].push(movedNode);
+                } else {
+                    tiers.push([movedNode]);
+                }
+            }
+
+            rebuildChildrenFromTiers(parent, tiers);
             saveToStorage();
             renderApp();
-            showToast(node.newRow ? 'ย้ายหน่วยงานลงบรรทัดใหม่แล้ว (ยังอยู่ใต้สายบังคับบัญชาเดิม)' : 'รวมหน่วยงานกลับขึ้นบรรทัดเดียวกันแล้ว');
+            showToast('ย้ายหน่วยงานลงบรรทัดถัดไปแล้ว (ยังอยู่ใต้สายบังคับบัญชาเดิม)');
+        }
+
+        function moveNodeToPrevRow(nodeId) {
+            const parent = findParentOfAny(treeData, nodeId);
+            const info = getNodeRowPosition(parent, nodeId);
+            if (!info) return;
+
+            const { tiers, rowIndex, colIndex } = info;
+            if (rowIndex === 0) {
+                showToast('หน่วยงานนี้อยู่บรรทัดบนสุดแล้ว', 'error');
+                return;
+            }
+
+            pushHistory();
+            const [movedNode] = tiers[rowIndex].splice(colIndex, 1);
+            if (tiers[rowIndex].length === 0) {
+                tiers.splice(rowIndex, 1);
+            }
+            tiers[rowIndex - 1].push(movedNode);
+
+            rebuildChildrenFromTiers(parent, tiers);
+            saveToStorage();
+            renderApp();
+            showToast('ย้ายหน่วยงานขึ้นบรรทัดก่อนหน้าแล้ว');
         }
 
         // --- Rendering ---
@@ -1356,13 +1432,19 @@
             const hasTitle = Boolean((node.title || '').trim());
             const initials = getInitials(node.name);
             const color = node.color || '#10b981';
-            const cardWidth = node.width || DEFAULT_CARD_WIDTH;
+            const cardWidth = globalDeptWidth;
             const hasPositions = node.positions && node.positions.length > 0;
             const hasChildren = node.children && node.children.length > 0;
 
             const avatarContent = node.avatar
                 ? `<img src="${node.avatar}" crossorigin="anonymous" alt="${escapeHtml(node.name)}" class="w-full h-full object-cover">`
-                : `<span class="text-lg font-bold">${escapeHtml(initials)}</span>`;
+                : (initials
+                    ? `<span class="text-lg font-bold">${escapeHtml(initials)}</span>`
+                    : `<i data-lucide="building-2" class="w-5 h-5 opacity-80"></i>`);
+
+            const titleHTML = hasTitle
+                ? `<p class="text-[11px] font-medium text-slate-500 leading-snug mt-1 w-full whitespace-normal break-words">${escapeHtml(node.title)}</p>`
+                : '';
 
             const departmentBadge = node.department
                 ? `<span class="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full mt-2 text-white shadow-xs break-words max-w-full" style="background-color: ${color};">${escapeHtml(node.department)}</span>`
@@ -1370,7 +1452,7 @@
 
             let positionsHTML = '';
             if (hasPositions) {
-                const posRows = node.positions.map(pos => buildPositionHTML(pos)).join('');
+                const posRows = node.positions.map(pos => buildPositionHTML(pos, node)).join('');
                 positionsHTML = `
                     <div class="positions-wrapper ${!hasChildren ? 'no-children' : ''}">
                         <div class="positions-spine">
@@ -1403,18 +1485,14 @@
                             ondrop="handleDrop(event, '${node.id}')"
                             onclick="selectNode('${node.id}', event)"
                             style="width: ${cardWidth}px;"
-                            class="node-card relative inline-flex flex-col items-center bg-white border-[3px] ${isSelected ? 'selected border-orange-500' : 'border-slate-500'} rounded-2xl shadow-md px-4 pt-4 pb-3.5 text-center cursor-pointer overflow-visible"
+                            class="node-card dept-node-card relative inline-flex flex-col items-center bg-white border-[3px] ${isSelected ? 'selected border-orange-500' : 'border-slate-500'} rounded-2xl shadow-md px-4 pt-4 pb-3.5 text-center cursor-pointer overflow-visible min-h-[118px] justify-center"
                         >
-                            <div class="w-12 h-12 rounded-full flex items-center justify-center text-white shrink-0 shadow-sm overflow-hidden mb-2.5" style="background-color: ${color};">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center text-white shrink-0 shadow-sm overflow-hidden mb-2" style="background-color: ${color};">
                                 ${avatarContent}
                             </div>
                             
-                            <h3 class="text-sm font-bold leading-snug w-full whitespace-normal break-words ${hasName ? 'text-slate-900' : 'text-slate-400 italic font-normal'}">
-                                ${escapeHtml(hasName ? node.name : 'พิมพ์ชื่อหน่วยงาน...')}
-                            </h3>
-                            <p class="text-[11px] font-medium leading-snug mt-1 w-full whitespace-normal break-words ${hasTitle ? 'text-slate-500' : 'text-slate-300 italic'}">
-                                ${escapeHtml(hasTitle ? node.title : 'ระบุภารกิจ / คำอธิบาย')}
-                            </p>
+                            ${hasName ? `<h3 class="text-sm font-bold text-slate-900 leading-snug w-full whitespace-normal break-words">${escapeHtml(node.name)}</h3>` : ''}
+                            ${titleHTML}
                             ${departmentBadge}
 
                             <button 
@@ -1433,18 +1511,26 @@
             `;
         }
 
-        function buildPositionHTML(pos) {
+        function buildPositionHTML(pos, parentDept) {
             const isSelected = pos.id === selectedId;
             const isAdvisor = pos.type === 'advisor';
             const hasName = Boolean((pos.name || '').trim());
             const hasTitle = Boolean((pos.title || '').trim());
-            const initials = getInitials(pos.name);
             const color = pos.color || (isAdvisor ? '#9333ea' : '#e11d48');
-            const cardWidth = pos.width || DEFAULT_CARD_WIDTH;
 
-            const avatarContent = pos.avatar
-                ? `<img src="${pos.avatar}" crossorigin="anonymous" alt="${escapeHtml(pos.name)}" class="w-full h-full object-cover">`
-                : `<span class="text-sm font-bold">${escapeHtml(initials)}</span>`;
+            // รูปหรือตัวอักษรย่อของตำแหน่ง/ที่ปรึกษา ใช้ตามหน่วยงาน/สำนักงานที่สังกัดอยู่เป็นหลัก
+            const effectiveAvatar = pos.avatar || (parentDept ? parentDept.avatar : null);
+            const deptInitials = parentDept ? getInitials(parentDept.name) : '';
+
+            const avatarContent = effectiveAvatar
+                ? `<img src="${effectiveAvatar}" crossorigin="anonymous" alt="${escapeHtml(pos.name || '')}" class="w-full h-full object-cover">`
+                : (deptInitials
+                    ? `<span class="text-sm font-bold">${escapeHtml(deptInitials)}</span>`
+                    : `<i data-lucide="${isAdvisor ? 'sparkles' : 'user'}" class="w-4 h-4 opacity-80"></i>`);
+
+            const titleHTML = hasTitle
+                ? `<p class="text-[10px] font-medium text-slate-500 leading-snug mt-0.5 whitespace-normal break-words">${escapeHtml(pos.title)}</p>`
+                : '';
 
             const advisorTag = isAdvisor
                 ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full mt-1 mr-1 bg-purple-100 text-purple-700 border border-purple-300">ที่ปรึกษา</span>`
@@ -1458,9 +1544,6 @@
                 ? 'selected border-orange-500'
                 : (isAdvisor ? 'border-purple-600' : 'border-slate-500');
 
-            const placeholderName = isAdvisor ? 'พิมพ์ชื่อที่ปรึกษา...' : 'พิมพ์ชื่อตำแหน่ง / บุคคล...';
-            const placeholderTitle = isAdvisor ? 'ด้านความเชี่ยวชาญ' : 'รายละเอียดตำแหน่ง';
-
             return `
                 <div class="position-branch-row ${isAdvisor ? 'is-advisor' : ''}">
                     <div class="position-card-slot">
@@ -1472,19 +1555,14 @@
                             ondragleave="handlePositionDragLeave(event)"
                             ondrop="handlePositionDrop(event, '${pos.id}')"
                             onclick="selectNode('${pos.id}', event)"
-                            style="width: ${cardWidth}px;"
-                            class="node-card relative flex items-start gap-3 bg-white border-[2.5px] ${borderClass} rounded-xl shadow-md p-2.5 text-left cursor-pointer"
+                            class="node-card relative flex items-center gap-3 bg-white border-[2.5px] ${borderClass} rounded-xl shadow-md w-56 p-2.5 text-left cursor-pointer min-h-[64px]"
                         >
-                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs overflow-hidden mt-0.5" style="background-color: ${color};">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs overflow-hidden" style="background-color: ${color};">
                                 ${avatarContent}
                             </div>
                             <div class="flex-1 min-w-0">
-                                <h4 class="text-xs font-bold leading-snug whitespace-normal break-words ${hasName ? 'text-slate-900' : 'text-slate-400 italic font-normal'}">
-                                    ${escapeHtml(hasName ? pos.name : placeholderName)}
-                                </h4>
-                                <p class="text-[10px] font-medium leading-snug mt-0.5 whitespace-normal break-words ${hasTitle ? 'text-slate-500' : 'text-slate-300 italic'}">
-                                    ${escapeHtml(hasTitle ? pos.title : placeholderTitle)}
-                                </p>
+                                ${hasName ? `<h4 class="text-xs font-bold text-slate-900 leading-snug whitespace-normal break-words">${escapeHtml(pos.name)}</h4>` : ''}
+                                ${titleHTML}
                                 <div class="flex flex-wrap items-center">${advisorTag}${badge}</div>
                             </div>
                         </div>
@@ -1547,10 +1625,8 @@
             const isLowerQuarter = event.clientY > rect.top + rect.height * 0.72;
 
             if (isSameParentDept && isLowerQuarter) {
-                // วางครึ่งล่างของการ์ดระดับเดียวกัน = ย้ายลงบรรทัดใหม่ภายใต้สายบังคับบัญชาเดิม
                 event.currentTarget.classList.add('drop-after');
             } else {
-                // วางบนการ์ด = ย้ายไปเป็นหน่วยงานลูกของเป้าหมาย
                 event.currentTarget.classList.add('drop-target');
             }
         }
@@ -1591,7 +1667,6 @@
             if (!extracted) return;
 
             if (isSameParentDept && wasDropAfter) {
-                // ย้ายลงบรรทัดใหม่ถัดจากหน่วยงานระดับเดียวกัน
                 extracted.newRow = true;
                 const targetIdx = targetParent.children.findIndex(c => c.id === targetDeptId);
                 targetParent.children.splice(targetIdx + 1, 0, extracted);
@@ -1674,25 +1749,33 @@
             showToast(`สลับลำดับ${label} "${movedItem.name || 'กล่องใหม่'}" เรียบร้อยแล้ว`);
         }
 
-        // --- Card Width Controls ---
-        function previewNodeWidth(val) {
-            const w = parseInt(val, 10) || DEFAULT_CARD_WIDTH;
-            const node = findAnyNode(treeData, selectedId);
-            if (!node) return;
-            node.width = w;
-            const label = document.getElementById('current-width-label');
-            if (label) label.textContent = `${w}px`;
-            const wrapper = document.getElementById('tree-wrapper');
-            wrapper.innerHTML = `<ul>${buildTreeHTML(treeData)}</ul>`;
-            lucide.createIcons();
+        // --- Global Department Card Width Controls ---
+        function syncGlobalWidthUI() {
+            const widthSlider = document.getElementById('input-card-width');
+            const widthLabel = document.getElementById('current-width-label');
+            if (widthSlider) widthSlider.value = globalDeptWidth;
+            if (widthLabel) widthLabel.textContent = `${globalDeptWidth}px`;
+            document.querySelectorAll('.width-preset-btn').forEach(btn => {
+                const presetVal = parseInt(btn.dataset.width, 10);
+                if (presetVal === globalDeptWidth) {
+                    btn.classList.add('border-orange-500', 'bg-orange-50', 'text-orange-700');
+                } else {
+                    btn.classList.remove('border-orange-500', 'bg-orange-50', 'text-orange-700');
+                }
+            });
         }
 
-        function setNodeWidth(val) {
-            const w = parseInt(val, 10) || DEFAULT_CARD_WIDTH;
-            const node = findAnyNode(treeData, selectedId);
-            if (!node) return;
-            pushHistory();
-            node.width = w;
+        function previewGlobalDeptWidth(val) {
+            globalDeptWidth = parseInt(val, 10) || DEFAULT_CARD_WIDTH;
+            syncGlobalWidthUI();
+            document.querySelectorAll('.dept-node-card').forEach(card => {
+                card.style.width = `${globalDeptWidth}px`;
+            });
+        }
+
+        function setGlobalDeptWidth(val) {
+            globalDeptWidth = parseInt(val, 10) || DEFAULT_CARD_WIDTH;
+            syncGlobalWidthUI();
             saveToStorage();
             renderApp();
         }
@@ -1766,6 +1849,7 @@
             const isPosition = node.type === 'position';
             const isAdvisor = node.type === 'advisor';
             const isSideCard = isPosition || isAdvisor;
+            const parentDept = isSideCard ? findParentOfAny(treeData, node.id) : null;
 
             const nameInput = document.getElementById('input-name');
             const titleInput = document.getElementById('input-title');
@@ -1808,16 +1892,19 @@
             document.getElementById('dept-actions').classList.toggle('hidden', isSideCard);
             document.getElementById('pos-actions').classList.toggle('hidden', !isSideCard);
 
-            // Multi-row toggle button visibility (only for non-first child departments)
+            // Multi-row layout controls visibility (for departments with siblings)
             const rowBreakControl = document.getElementById('row-break-control');
-            const rowBreakLabel = document.getElementById('label-row-break');
+            const prevRowBtn = document.getElementById('btn-move-prev-row');
+            const nextRowBtn = document.getElementById('btn-move-next-row');
             const parent = findParentOfAny(treeData, node.id);
-            const childIdx = (!isSideCard && parent && parent.children) ? parent.children.findIndex(c => c.id === node.id) : -1;
-            if (!isSideCard && childIdx > 0) {
+            if (!isSideCard && parent && parent.children && parent.children.length > 1) {
                 rowBreakControl.classList.remove('hidden');
-                rowBreakLabel.textContent = node.newRow
-                    ? 'รวมกลับขึ้นบรรทัดเดียวกัน'
-                    : 'จัดลงบรรทัดใหม่ (ระดับสั่งการเดิม)';
+                const posInfo = getNodeRowPosition(parent, node.id);
+                if (posInfo) {
+                    const { tiers, rowIndex } = posInfo;
+                    prevRowBtn.disabled = rowIndex === 0;
+                    nextRowBtn.disabled = (tiers[rowIndex].length <= 1 && rowIndex === tiers.length - 1);
+                }
             } else {
                 rowBreakControl.classList.add('hidden');
             }
@@ -1826,33 +1913,27 @@
             titleInput.value = node.title || '';
             deptInput.value = node.department || '';
 
-            // Card width UI sync
-            const activeWidth = node.width || DEFAULT_CARD_WIDTH;
-            const widthSlider = document.getElementById('input-card-width');
-            const widthLabel = document.getElementById('current-width-label');
-            if (widthSlider) widthSlider.value = activeWidth;
-            if (widthLabel) widthLabel.textContent = `${activeWidth}px`;
-            document.querySelectorAll('.width-preset-btn').forEach(btn => {
-                const presetVal = parseInt(btn.dataset.width, 10);
-                if (presetVal === activeWidth) {
-                    btn.classList.add('border-orange-500', 'bg-orange-50', 'text-orange-700');
-                } else {
-                    btn.classList.remove('border-orange-500', 'bg-orange-50', 'text-orange-700');
-                }
-            });
-
-            // Avatar preview
+            // Avatar preview (Positions/Advisors inherit parent department's avatar/initials if not explicitly set)
             const preview = document.getElementById('editor-avatar-preview');
             const removeBtn = document.getElementById('btn-remove-avatar');
             const activeColor = node.color || '#10b981';
             preview.style.backgroundColor = activeColor;
-            if (node.avatar) {
-                preview.innerHTML = `<img src="${node.avatar}" class="w-full h-full object-cover">`;
-                removeBtn.classList.remove('hidden');
+
+            const effectiveAvatar = isSideCard
+                ? (node.avatar || (parentDept ? parentDept.avatar : null))
+                : node.avatar;
+            const effectiveInitials = isSideCard
+                ? (parentDept ? getInitials(parentDept.name) : '')
+                : getInitials(node.name);
+
+            if (effectiveAvatar) {
+                preview.innerHTML = `<img src="${effectiveAvatar}" class="w-full h-full object-cover">`;
+            } else if (effectiveInitials) {
+                preview.textContent = effectiveInitials;
             } else {
-                preview.textContent = getInitials(node.name);
-                removeBtn.classList.add('hidden');
+                preview.innerHTML = `<i data-lucide="${isAdvisor ? 'sparkles' : (isPosition ? 'user' : 'building-2')}" class="w-5 h-5 opacity-80"></i>`;
             }
+            removeBtn.classList.toggle('hidden', !node.avatar);
 
             // Color checkmarks & Custom Color sync
             const hexLabel = document.getElementById('current-color-hex');
@@ -1927,8 +2008,16 @@
             wrapper.innerHTML = `<ul>${buildTreeHTML(treeData)}</ul>`;
             lucide.createIcons();
 
-            if (!node.avatar) {
-                document.getElementById('editor-avatar-preview').textContent = getInitials(node.name);
+            const isSideCard = node.type === 'position' || node.type === 'advisor';
+            if (!isSideCard && !node.avatar) {
+                const preview = document.getElementById('editor-avatar-preview');
+                const initials = getInitials(node.name);
+                if (initials) {
+                    preview.textContent = initials;
+                } else {
+                    preview.innerHTML = `<i data-lucide="building-2" class="w-5 h-5 opacity-80"></i>`;
+                    lucide.createIcons();
+                }
             }
         }
 
@@ -2028,7 +2117,6 @@
                 title: '',
                 department: '',
                 color: '#2563eb',
-                width: DEFAULT_CARD_WIDTH,
                 avatar: null,
                 positions: [],
                 children: []
@@ -2055,7 +2143,6 @@
                 title: '',
                 department: parent.department || '',
                 color: parent.color || '#10b981',
-                width: DEFAULT_CARD_WIDTH,
                 newRow: false,
                 avatar: null,
                 positions: [],
@@ -2085,7 +2172,6 @@
                 title: '',
                 department: parent.department || '',
                 color: '#e11d48',
-                width: DEFAULT_CARD_WIDTH,
                 avatar: null
             };
 
@@ -2112,7 +2198,6 @@
                 title: '',
                 department: 'Advisor',
                 color: '#9333ea',
-                width: DEFAULT_CARD_WIDTH,
                 avatar: null
             };
 
@@ -2144,7 +2229,6 @@
                     title: '',
                     department: currentNode.department || (isAdv ? 'Advisor' : ''),
                     color: currentNode.color || (isAdv ? '#9333ea' : '#e11d48'),
-                    width: currentNode.width || DEFAULT_CARD_WIDTH,
                     avatar: null
                 };
                 parent.positions.push(newSide);
@@ -2158,7 +2242,6 @@
                     title: '',
                     department: currentNode ? currentNode.department : '',
                     color: currentNode ? currentNode.color : '#10b981',
-                    width: currentNode ? (currentNode.width || DEFAULT_CARD_WIDTH) : DEFAULT_CARD_WIDTH,
                     newRow: false,
                     avatar: null,
                     positions: [],
@@ -2195,6 +2278,10 @@
                 } else {
                     const parent = findParentOfAny(treeData, id);
                     extractNodeById(treeData, id);
+                    if (parent && parent.children) {
+                        const tiers = groupChildrenIntoTiers(parent.children);
+                        rebuildChildrenFromTiers(parent, tiers);
+                    }
                     selectedId = parent ? parent.id : (treeData ? treeData.id : null);
                 }
                 saveToStorage();
