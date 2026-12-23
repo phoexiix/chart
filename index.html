@@ -1,846 +1,2070 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Org Chart Builder</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --line: #94a3b8;
-      --advisor-line: #c084fc;
-      --border: #94a3b8;
-      --ui-border: #334155;
-      --accent: #3b82f6;
-      --success: #10b981;
-      --drop: #fb923c;
-      --dot: #1e293b;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      height: 100%;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; overflow: hidden; }
-    .sidebar {
-      background: var(--panel);
-      border-right: 1px solid var(--ui-border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .sidebar-head {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--ui-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .sidebar-body {
-      padding: 12px 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .section-box {
-      border: 1px solid var(--ui-border);
-      border-radius: 10px;
-      padding: 10px;
-      background: rgba(30, 41, 59, 0.45);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .section-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.3px;
-    }
-    .btn {
-      border: 1px solid var(--ui-border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 7px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
-      transition: 0.15s;
-    }
-    .btn:hover { border-color: var(--accent); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn.success { background: var(--success); color: #06281e; border-color: var(--success); font-weight: 700; }
-    .btn.danger { color: #f87171; border-color: #ef4444; background: transparent; }
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-    .field input {
-      padding: 7px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--ui-border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 13px;
-    }
-    .tree-list, .history-list {
-      border: 1px solid var(--ui-border);
-      border-radius: 8px;
-      padding: 6px;
-      max-height: 170px;
-      overflow-y: auto;
-      background: var(--panel-2);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .tree-item {
-      padding: 6px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .tree-item:hover { background: rgba(59, 130, 246, 0.18); }
-    .tree-item.active { background: var(--accent); color: #fff; }
-    .history-item {
-      padding: 7px 8px;
-      border-radius: 6px;
-      background: var(--panel);
-      border: 1px solid var(--ui-border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-    }
-    .history-item.current { border-color: var(--success); }
-    .history-meta { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-    .history-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .history-time { font-size: 11px; color: var(--muted); }
-    .history-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .mini-btn {
-      padding: 4px 7px;
-      font-size: 11px;
-      border-radius: 6px;
-      border: 1px solid var(--ui-border);
-      background: var(--panel-2);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .mini-btn.del { color: #f87171; border-color: #7f1d1d; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrgChart Builder - เครื่องมือสร้างผังองค์กร</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas for PNG Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
-    .avatar-row { display: flex; align-items: center; gap: 10px; }
-    .avatar-preview {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--border);
-      background: var(--panel-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 16px;
-      flex-shrink: 0;
-    }
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
 
-    .canvas-wrap {
-      position: relative;
-      overflow: auto;
-      background-color: var(--bg);
-      background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
-      background-size: 20px 20px;
-      padding: 40px 48px;
-    }
-    .toolbar {
-      position: sticky;
-      top: 0;
-      left: 0;
-      z-index: 20;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--ui-border);
-      padding: 7px 10px;
-      border-radius: 10px;
-      margin-bottom: 24px;
-    }
-    .status-text { font-size: 12px; color: var(--muted); }
+        /* Subtle Dot Grid Background */
+        .canvas-bg {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+            background-size: 24px 24px;
+            transition: background-color 0.25s ease;
+        }
 
-    .org-root { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; min-width: max-content; }
-    .node-block { display: flex; flex-direction: column; gap: 14px; position: relative; }
-    .node-top { display: flex; align-items: flex-start; gap: 28px; }
-    .card {
-      width: 255px;
-      background: var(--panel);
-      border: 3px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-      cursor: grab;
-      user-select: none;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .card.selected { outline: 3px solid var(--accent); }
-    .card.drag-over { outline: 3px dashed var(--drop); }
-    .card-info { min-width: 0; flex: 1; }
-    .card-title { font-weight: 700; font-size: 14px; word-break: break-word; }
-    .card-role { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-word; }
-    .badge {
-      display: inline-block;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 999px;
-      margin-top: 6px;
-      font-weight: 600;
-      background: var(--panel-2);
-      border: 1px solid var(--ui-border);
-      color: var(--text);
-    }
+        /* Tree Connector Lines */
+        .tree ul {
+            padding-top: 24px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            transition: all 0.3s;
+        }
 
-    .side-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      position: relative;
-      padding-left: 28px;
-      border-left: 3px solid var(--line);
-    }
-    .side-card {
-      width: 245px;
-      background: var(--panel);
-      border: 2.5px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      position: relative;
-      cursor: grab;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .side-card.advisor { border-style: dashed; border-color: var(--advisor-line); }
-    .side-card.selected { outline: 3px solid var(--accent); }
-    .side-card::before {
-      content: "";
-      position: absolute;
-      left: -28px;
-      top: 50%;
-      width: 28px;
-      border-top: 3px solid var(--line);
-    }
-    .side-card.advisor::before { border-top: 3px dashed var(--advisor-line); }
-    .drop-before { border-top: 4px solid var(--drop) !important; }
-    .drop-after { border-bottom: 4px solid var(--drop) !important; }
+        .tree li {
+            float: left;
+            text-align: center;
+            list-style-type: none;
+            position: relative;
+            padding: 24px 12px 0 12px;
+            transition: all 0.3s;
+        }
 
-    .children-wrap {
-      margin-left: 36px;
-      padding-left: 24px;
-      border-left: 3px solid var(--line);
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-    }
-    .child-row { position: relative; }
-    .child-row::before {
-      content: "";
-      position: absolute;
-      left: -24px;
-      top: 32px;
-      width: 24px;
-      border-top: 3px solid var(--line);
-    }
-  </style>
+        .tree li::before, .tree li::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 50%;
+            border-top: 2.5px solid #94a3b8;
+            width: 50%;
+            height: 24px;
+        }
+
+        .tree li::after {
+            right: auto;
+            left: 50%;
+            border-left: 2.5px solid #94a3b8;
+        }
+
+        .tree li:only-child::after, .tree li:only-child::before {
+            display: none;
+        }
+
+        .tree li:only-child {
+            padding-top: 0;
+        }
+
+        .tree li:first-child::before, .tree li:last-child::after {
+            border: 0 none;
+        }
+
+        .tree li:last-child::before {
+            border-right: 2.5px solid #94a3b8;
+            border-radius: 0 8px 0 0;
+        }
+
+        .tree li:first-child::after {
+            border-radius: 8px 0 0 0;
+        }
+
+        .tree ul ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            border-left: 2.5px solid #94a3b8;
+            width: 0;
+            height: 24px;
+        }
+
+        /* Side Positions & Advisors Branch */
+        .positions-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            padding-top: 16px;
+        }
+
+        .positions-wrapper:not(.no-children)::after {
+            content: '';
+            position: absolute;
+            bottom: -24px;
+            left: 50%;
+            border-left: 2.5px solid #94a3b8;
+            height: 24px;
+        }
+
+        .positions-spine {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-left: 28px;
+            margin-left: 112px;
+        }
+
+        .positions-spine::before {
+            content: '';
+            position: absolute;
+            top: -16px;
+            bottom: 24px;
+            left: 0;
+            width: 2.5px;
+            background-color: #94a3b8;
+        }
+
+        .positions-wrapper:not(.no-children) .positions-spine::before {
+            bottom: -24px;
+        }
+
+        .position-branch-row {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .position-branch-row::before {
+            content: '';
+            position: absolute;
+            left: -28px;
+            top: 50%;
+            width: 28px;
+            border-top: 2.5px solid #94a3b8;
+        }
+
+        .position-branch-row.is-advisor::before {
+            border-top: 2.5px dashed #9333ea;
+        }
+
+        /* Card Interactions */
+        .node-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .node-card:hover {
+            transform: translateY(-2px);
+        }
+        .node-card.selected {
+            box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.25), 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+        }
+        .node-card.dragging {
+            opacity: 0.45;
+        }
+        .node-card.drop-target {
+            border-color: #f97316 !important;
+            background-color: #fff7ed !important;
+            transform: scale(1.03);
+        }
+        .node-card.drop-before {
+            border-top: 4px solid #f97316 !important;
+        }
+        .node-card.drop-after {
+            border-bottom: 4px solid #f97316 !important;
+        }
+
+        .quick-add-btn {
+            transform: translateX(-50%) scale(0.85);
+            opacity: 0;
+            transition: all 0.15s ease;
+        }
+        .node-card:hover .quick-add-btn {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark-mode {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        body.dark-mode .canvas-bg {
+            background-color: #0f172a;
+            background-image: radial-gradient(#334155 1.25px, transparent 1.25px);
+        }
+        body.dark-mode #sidebar,
+        body.dark-mode #sidebar > div:first-child,
+        body.dark-mode #sidebar > div:last-child {
+            background-color: #1e293b;
+            border-color: #334155;
+        }
+        body.dark-mode #node-editor,
+        body.dark-mode #cloud-panel {
+            background-color: #0f172a;
+            border-color: #334155;
+        }
+        body.dark-mode #empty-editor {
+            background-color: #0f172a;
+            border-color: #475569;
+        }
+        body.dark-mode #top-toolbar,
+        body.dark-mode #zoom-controls,
+        body.dark-mode #mobile-open-sidebar {
+            background-color: rgba(30, 41, 59, 0.95);
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        body.dark-mode #zoom-level {
+            color: #e2e8f0;
+        }
+        body.dark-mode input[type="text"] {
+            background-color: #1e293b;
+            border-color: #475569;
+            color: #f8fafc;
+        }
+        body.dark-mode input[type="text"]::placeholder {
+            color: #64748b;
+        }
+        body.dark-mode .text-slate-900 { color: #f8fafc !important; }
+        body.dark-mode .text-slate-800 { color: #e2e8f0 !important; }
+        body.dark-mode .text-slate-700 { color: #cbd5e1 !important; }
+        body.dark-mode .text-slate-600 { color: #94a3b8 !important; }
+        body.dark-mode .text-slate-500 { color: #94a3b8 !important; }
+        body.dark-mode .bg-white {
+            background-color: #1e293b !important;
+        }
+        body.dark-mode .border-slate-200,
+        body.dark-mode .border-slate-100,
+        body.dark-mode .border-slate-200\/80 {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .bg-slate-100 {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .hover\:bg-slate-100:hover,
+        body.dark-mode .hover\:bg-slate-200:hover,
+        body.dark-mode .hover\:bg-slate-50:hover {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .node-card {
+            background-color: #1e293b !important;
+            border-color: #64748b;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        body.dark-mode .node-card.drop-target {
+            background-color: #431407 !important;
+        }
+        body.dark-mode .tree li::before,
+        body.dark-mode .tree li::after,
+        body.dark-mode .tree ul ul::before,
+        body.dark-mode .tree li:last-child::before {
+            border-color: #94a3b8;
+        }
+        body.dark-mode .positions-spine::before {
+            background-color: #94a3b8;
+        }
+        body.dark-mode .position-branch-row::before {
+            border-top-color: #94a3b8;
+        }
+        body.dark-mode .position-branch-row.is-advisor::before {
+            border-top-color: #c084fc;
+        }
+        body.dark-mode .node-card.border-purple-600 {
+            border-color: #a855f7 !important;
+        }
+        body.dark-mode #modal-overlay > div,
+        body.dark-mode #history-modal > div {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+        }
+        body.dark-mode #pos-actions-hint {
+            background-color: #1e293b;
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+        @media print {
+            #sidebar, #top-toolbar, #zoom-controls, #mobile-open-sidebar, .quick-add-btn {
+                display: none !important;
+            }
+            #canvas-container {
+                overflow: visible !important;
+                background: white !important;
+            }
+            #tree-wrapper {
+                transform: none !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
 </head>
-<body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="sidebar-head">
-        <strong>ผังองค์กร (Cloud)</strong>
-        <button class="btn" id="undoBtn" type="button">Undo</button>
-      </div>
-      <div class="sidebar-body">
-        <!-- ส่วนบันทึกและประวัติผังบน Google Sheets -->
-        <div class="section-box">
-          <div class="section-title">บันทึกผังบนเว็บ (Google Sheets)</div>
-          <div class="field">
-            <span>ชื่อผังองค์กร</span>
-            <input id="chartTitleInput" type="text" placeholder="เช่น โครงสร้างบริษัท 2026" />
-          </div>
-          <div class="btn-row">
-            <button class="btn success" id="saveCloudBtn" type="button">บันทึกผัง</button>
-            <button class="btn" id="newChartBtn" type="button">+ สร้างใหม่</button>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="section-title">ประวัติผังที่บันทึกไว้</span>
-            <button class="mini-btn" id="refreshHistoryBtn" type="button">รีเฟรช</button>
-          </div>
-          <div class="history-list" id="historyList">
-            <div class="status-text" style="padding:6px;">กำลังโหลดประวัติ...</div>
-          </div>
-        </div>
+<body class="flex h-screen w-screen bg-slate-50 text-slate-800">
 
-        <!-- ส่วนเพิ่ม/แก้ไขโหนด -->
-        <div class="section-box">
-          <div class="section-title">จัดการหน่วยงานและตำแหน่ง</div>
-          <div class="btn-row">
-            <button class="btn primary" id="addDeptBtn" type="button">+ เพิ่มหน่วยงาน</button>
-            <button class="btn" id="addRoleBtn" type="button">+ เพิ่มตำแหน่ง</button>
-          </div>
-          <button class="btn" id="addAdvisorBtn" type="button">+ เพิ่มที่ปรึกษา (เส้นประ)</button>
-
-          <div class="field">
-            <span>รูปภาพ (อัปโหลดเก็บลง Google Drive)</span>
-            <div class="avatar-row">
-              <div id="avatarPreviewBox"></div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input id="avatarFileInput" type="file" accept="image/*" style="display:none;" />
-                <button class="mini-btn" id="uploadAvatarBtn" type="button">อัปโหลดรูป</button>
-                <button class="mini-btn del" id="removeAvatarBtn" type="button">ลบรูป</button>
-              </div>
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="w-80 sm:w-[340px] h-full bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 transition-transform duration-300 shadow-xl sm:shadow-none">
+        
+        <!-- Sidebar Header -->
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-white">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="network" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-bold text-slate-900 leading-tight">OrgChart Builder</h1>
+                    <p class="text-[11px] text-slate-500">ระบบสร้างและจัดเก็บผังองค์กร</p>
+                </div>
             </div>
-          </div>
-
-          <div class="field">
-            <span>ชื่อหน่วยงาน / ตำแหน่ง</span>
-            <input id="nameInput" type="text" />
-          </div>
-          <div class="field">
-            <span>รายละเอียด / สายงาน</span>
-            <input id="roleInput" type="text" />
-          </div>
-          <button class="btn danger" id="deleteBtn" type="button">ลบรายการที่เลือก</button>
+            <div class="flex items-center gap-1">
+                <button id="btn-theme-toggle" onclick="toggleTheme()" title="สลับโหมดสว่าง / มืด" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-undo" onclick="undo()" disabled title="ย้อนกลับ (Undo)" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button id="mobile-close-sidebar" class="sm:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
         </div>
 
-        <div class="field"><span>โครงสร้างทั้งหมด (คลิกเพื่อเลือก)</span></div>
-        <div class="tree-list" id="treeList"></div>
-      </div>
+        <!-- Sidebar Scrollable Content -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+            <!-- Cloud Save & History Panel -->
+            <div id="cloud-panel" class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-blue-900 dark:text-blue-400 flex items-center gap-1.5">
+                        <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue-600"></i>
+                        ฐานข้อมูลผังองค์กร
+                    </span>
+                    <span id="chart-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        ผังใหม่ (ยังไม่บันทึก)
+                    </span>
+                </div>
+
+                <div>
+                    <input type="text" id="input-chart-name" placeholder="ตั้งชื่อผังองค์กร เช่น ผังบริหาร 2026" class="w-full px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-save-cloud" onclick="saveChartToCloud(false)" class="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span id="btn-save-label">บันทึกผัง</span>
+                    </button>
+                    <button onclick="openHistoryModal()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-xl transition-colors">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                        ประวัติผัง
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                    <button onclick="saveChartToCloud(true)" id="btn-save-as-new" class="hidden flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors">
+                        <i data-lucide="copy-plus" class="w-3 h-3"></i>
+                        บันทึกเพิ่มเป็นผังใหม่
+                    </button>
+                    <button onclick="createNewBlankChart()" id="btn-create-new" class="col-span-2 flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">
+                        <i data-lucide="file-plus-2" class="w-3 h-3 text-orange-500"></i>
+                        + สร้างผังใหม่
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Quick Action Buttons -->
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="loadSampleData()" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                    โหลดตัวอย่าง
+                </button>
+                <button onclick="confirmClearAll()" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    ล้างกระดาน
+                </button>
+            </div>
+
+            <!-- Selected Node Editor Form -->
+            <div id="node-editor" class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 id="editor-heading" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-orange-500"></i>
+                        แก้ไขข้อมูลหน่วยงาน
+                    </h2>
+                    <span id="selected-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">หน่วยงาน</span>
+                </div>
+
+                <!-- Avatar Upload -->
+                <div class="flex items-center gap-3.5 pt-1">
+                    <div id="editor-avatar-preview" class="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm border-2 border-white shrink-0 overflow-hidden bg-emerald-600">
+                        ส
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-semibold text-slate-700 mb-1">รูปโปรไฟล์ (อัปโหลดลง Drive)</p>
+                        <div class="flex items-center gap-2">
+                            <label id="label-upload-avatar" class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition-colors">
+                                <i data-lucide="upload" class="w-3 h-3"></i>
+                                <span>ใส่รูป</span>
+                                <input type="file" id="input-avatar" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                            </label>
+                            <button id="btn-remove-avatar" onclick="removeAvatar()" class="hidden px-2 py-1.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                ลบรูป
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Name Input -->
+                <div>
+                    <label id="label-name" class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหน่วยงาน / ชื่อบุคคล</label>
+                    <input type="text" id="input-name" oninput="updateSelectedNode()" placeholder="เช่น สำนักงานเสนาธิการ" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                </div>
+
+                <!-- Title/Role Input -->
+                <div>
+                    <label id="label-title" class="block text-xs font-semibold text-slate-600 mb-1">คำอธิบาย / ตำแหน่งงาน</label>
+                    <input type="text" id="input-title" oninput="updateSelectedNode()" placeholder="เช่น ปฏิบัติการพิเศษ" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                </div>
+
+                <!-- Department/Tag Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">แท็กทีม / แผนก (Tag Badge)</label>
+                    <input type="text" id="input-department" oninput="updateSelectedNode()" placeholder="เช่น Dept 1" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all">
+                </div>
+
+                <!-- Color Theme Picker -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">สีธีมกล่อง (Color Theme)</label>
+                    <div id="color-picker" class="flex flex-wrap gap-2">
+                        <!-- Colors injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Structure Manipulation Buttons -->
+                <div class="pt-2 border-t border-slate-200/80 space-y-2">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">จัดการโครงสร้าง</p>
+                    
+                    <div id="dept-actions" class="grid grid-cols-2 gap-2">
+                        <button onclick="addDepartmentNode(selectedId)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-xl shadow-xs transition-colors">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                            เพิ่มหน่วยงาน
+                        </button>
+                        <button onclick="addPositionNode(selectedId)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-xl transition-colors">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                            เพิ่มตำแหน่ง
+                        </button>
+                        <button onclick="addAdvisorNode(selectedId)" class="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-xl transition-colors">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            เพิ่มที่ปรึกษา (เส้นประ)
+                        </button>
+                    </div>
+
+                    <div id="pos-actions" class="hidden">
+                        <p id="pos-actions-hint" class="text-[11px] text-slate-600 bg-white border border-slate-300 rounded-xl p-2.5 mb-2">
+                            <i data-lucide="info" class="w-3.5 h-3.5 inline text-blue-500 mr-1"></i>
+                            การ์ดนี้เป็น <b>ตำแหน่ง (Assistant)</b> สามารถลากย้ายไปวางบนหน่วยงานอื่นได้
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-add-peer" onclick="addPeerNode(selectedId)" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">
+                            <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                            เพิ่มระดับเดียวกัน
+                        </button>
+                        <button id="btn-delete-node" onclick="confirmDeleteNode(selectedId)" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 rounded-xl transition-colors">
+                            <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                            ลบกล่องนี้
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State in Sidebar -->
+            <div id="empty-editor" class="hidden bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">ยังไม่มีผังองค์กร</h3>
+                    <p class="text-xs text-slate-500 mt-1">เริ่มต้นสร้างหน่วยงานสูงสุด (Root) หรือโหลดข้อมูลตัวอย่าง</p>
+                </div>
+                <button onclick="addRootNode()" class="w-full py-2 px-4 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+                    + สร้างหน่วยงานสูงสุด (Root)
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Sidebar Footer (Export & Print) -->
+        <div class="p-4 border-t border-slate-200 bg-white space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportToPNG()" id="btn-export-png" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    ส่งออก PNG
+                </button>
+                <button onclick="window.print()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl shadow-xs transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    พิมพ์ (Print)
+                </button>
+            </div>
+        </div>
     </aside>
 
-    <main class="canvas-wrap">
-      <div class="toolbar">
-        <button class="btn" id="resetBtn" type="button">รีเซ็ตตัวอย่าง</button>
-        <span class="status-text" id="statusText">พร้อมใช้งาน</span>
-      </div>
-      <div class="org-root" id="chart"></div>
-    </main>
-  </div>
+    <!-- Main Canvas Area -->
+    <main id="canvas-container" class="flex-1 relative h-full canvas-bg overflow-hidden cursor-grab active:cursor-grabbing">
+        
+        <!-- Mobile Sidebar Toggle -->
+        <button id="mobile-open-sidebar" class="sm:hidden fixed top-4 left-4 z-10 p-2.5 bg-white border border-slate-200 rounded-xl shadow-md text-slate-700">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        </button>
 
-  <script>
-    // ใส่ URL ของ Google Apps Script Web App ที่ Deploy แล้วตรงนี้
-    const GAS_URL = "https://script.google.com/macros/s/AKfycby0lyK64xaOwZdERBxGUBgnI8ycTbFLIY_A8kLF-yoIQgToL9lIbsm7Tt4VFCSvvoImGg/exec";
-
-    const initialData = () => ({
-      id: "root",
-      name: "สำนักงานเลขานุการผู้บัญชาการ",
-      role: "ส่วนปฏิบัติการพิเศษ",
-      avatar: "",
-      sides: [
-        { id: "adv1", kind: "advisor", name: "ที่ปรึกษาพิเศษ", role: "ให้คำปรึกษาเชิงยุทธศาสตร์", avatar: "" },
-        { id: "pos1", kind: "position", name: "Assistant", role: "Secretary / Assistant", avatar: "" },
-        { id: "pos2", kind: "position", name: "Staff Officer", role: "ประสานงานแผน", avatar: "" }
-      ],
-      children: [
-        {
-          id: "dept1",
-          name: "สำนักงานเสนาธิการ",
-          role: "ปฏิบัติการหลัก",
-          avatar: "",
-          sides: [],
-          children: []
-        }
-      ]
-    });
-
-    let currentChartId = null; // null = ผังใหม่ยังไม่เคยบันทึกขึ้นเว็บ
-    let state = initialData();
-    let selectedId = state.id;
-    let historyStack = [];
-    let dragPayload = null;
-
-    function setStatus(msg) {
-      document.getElementById("statusText").textContent = msg;
-    }
-
-    function pushUndo() {
-      historyStack.push(JSON.stringify(state));
-      if (historyStack.length > 30) historyStack.shift();
-    }
-
-    function findDept(node, id) {
-      if (node.id === id) return node;
-      for (const ch of node.children || []) {
-        const found = findDept(ch, id);
-        if (found) return found;
-      }
-      return null;
-    }
-
-    function findSideOwner(node, sideId) {
-      const idx = (node.sides || []).findIndex(s => s.id === sideId);
-      if (idx !== -1) return { owner: node, index: idx, item: node.sides[idx] };
-      for (const ch of node.children || []) {
-        const found = findSideOwner(ch, sideId);
-        if (found) return found;
-      }
-      return null;
-    }
-
-    function getSelectedTarget() {
-      const dept = findDept(state, selectedId);
-      if (dept) return dept;
-      const side = findSideOwner(state, selectedId);
-      return side ? side.item : state;
-    }
-
-    function removeDept(parent, id) {
-      if (!parent.children) return false;
-      const idx = parent.children.findIndex(c => c.id === id);
-      if (idx !== -1) {
-        parent.children.splice(idx, 1);
-        return true;
-      }
-      return parent.children.some(c => removeDept(c, id));
-    }
-
-    function isDescendant(parent, targetId) {
-      if (parent.id === targetId) return true;
-      return (parent.children || []).some(c => isDescendant(c, targetId));
-    }
-
-    function esc(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-    }
-
-    function avatarHtml(item) {
-      if (item.avatar) {
-        return `<img class="avatar-preview" src="${esc(item.avatar)}" alt="" />`;
-      }
-      const ch = (item.name || "?").trim().charAt(0).toUpperCase();
-      return `<div class="avatar-preview">${esc(ch)}</div>`;
-    }
-
-    function addSide(kind) {
-      const target = findDept(state, selectedId) || state;
-      pushUndo();
-      const item = {
-        id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        kind,
-        name: kind === "advisor" ? "ที่ปรึกษาใหม่" : "ตำแหน่งใหม่",
-        role: kind === "advisor" ? "สายที่ปรึกษา" : "รายละเอียดตำแหน่ง",
-        avatar: ""
-      };
-      target.sides = target.sides || [];
-      target.sides.push(item);
-      selectedId = item.id;
-      render();
-    }
-
-    function addDept() {
-      const target = findDept(state, selectedId) || state;
-      pushUndo();
-      const node = {
-        id: "d_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        name: "หน่วยงานใหม่",
-        role: "ส่วนงาน",
-        avatar: "",
-        sides: [],
-        children: []
-      };
-      target.children = target.children || [];
-      target.children.push(node);
-      selectedId = node.id;
-      render();
-    }
-
-    function renderTreeList() {
-      const box = document.getElementById("treeList");
-      box.innerHTML = "";
-      const walk = (node, depth) => {
-        const row = document.createElement("div");
-        row.className = "tree-item" + (node.id === selectedId ? " active" : "");
-        row.style.paddingLeft = (8 + depth * 14) + "px";
-        row.textContent = node.name;
-        row.onclick = () => { selectedId = node.id; render(); };
-        box.appendChild(row);
-        (node.sides || []).forEach(s => {
-          const sRow = document.createElement("div");
-          sRow.className = "tree-item" + (s.id === selectedId ? " active" : "");
-          sRow.style.paddingLeft = (22 + depth * 14) + "px";
-          sRow.textContent = (s.kind === "advisor" ? "[ที่ปรึกษา] " : "[ตำแหน่ง] ") + s.name;
-          sRow.onclick = () => { selectedId = s.id; render(); };
-          box.appendChild(sRow);
-        });
-        (node.children || []).forEach(c => walk(c, depth + 1));
-      };
-      walk(state, 0);
-    }
-
-    function renderNode(node) {
-      const block = document.createElement("div");
-      block.className = "node-block";
-
-      const top = document.createElement("div");
-      top.className = "node-top";
-
-      const card = document.createElement("div");
-      card.className = "card" + (node.id === selectedId ? " selected" : "");
-      card.draggable = node.id !== state.id;
-      card.innerHTML = `
-        ${avatarHtml(node)}
-        <div class="card-info">
-          <div class="card-title">${esc(node.name)}</div>
-          <div class="card-role">${esc(node.role || "")}</div>
-          <span class="badge">หน่วยงาน</span>
+        <!-- Top Right Floating Info Badge -->
+        <div id="top-toolbar" class="fixed top-4 right-4 z-10 flex items-center gap-2 bg-white/95 backdrop-blur-md border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-sm text-xs text-slate-600 pointer-events-none">
+            <i data-lucide="move" class="w-3.5 h-3.5 text-orange-500"></i>
+            <span class="hidden sm:inline">ลากการ์ดวางบนหน่วยงานอื่นเพื่อย้ายสังกัด • ลากพื้นหลังเพื่อเลื่อนดู</span>
+            <span class="sm:hidden">ลากการ์ดเพื่อย้าย • แตะเพื่อแก้ไข</span>
         </div>
-      `;
-      card.onclick = (e) => { e.stopPropagation(); selectedId = node.id; render(); };
 
-      card.ondragstart = (e) => { e.stopPropagation(); dragPayload = { type: "dept", id: node.id }; };
-      card.ondragover = (e) => { e.preventDefault(); card.classList.add("drag-over"); };
-      card.ondragleave = () => card.classList.remove("drag-over");
-      card.ondrop = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        card.classList.remove("drag-over");
-        if (!dragPayload) return;
-        pushUndo();
-        if (dragPayload.type === "dept") {
-          if (dragPayload.id === node.id || isDescendant(findDept(state, dragPayload.id) || {}, node.id)) return;
-          const moving = findDept(state, dragPayload.id);
-          if (!moving) return;
-          const clone = JSON.parse(JSON.stringify(moving));
-          removeDept(state, dragPayload.id);
-          node.children.push(clone);
-        } else if (dragPayload.type === "side") {
-          const found = findSideOwner(state, dragPayload.id);
-          if (!found) return;
-          found.owner.sides.splice(found.index, 1);
-          node.sides.push(found.item);
-        }
-        dragPayload = null;
-        render();
-      };
+        <!-- Zoom & Reset Controls (Bottom Right) -->
+        <div id="zoom-controls" class="fixed bottom-5 right-5 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-md border border-slate-200 p-1.5 rounded-2xl shadow-lg">
+            <button onclick="adjustZoom(-0.15)" title="ซูมออก" class="p-2 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors">
+                <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <span id="zoom-level" class="text-xs font-bold text-slate-700 w-12 text-center select-none">100%</span>
+            <button onclick="adjustZoom(0.15)" title="ซูมเข้า" class="p-2 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+            <div class="w-px h-5 bg-slate-200 mx-1"></div>
+            <button onclick="resetView()" title="จัดกลาง (Fit)" class="flex items-center gap-1 px-2.5 py-2 rounded-xl hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors">
+                <i data-lucide="maximize" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Fit</span>
+            </button>
+        </div>
 
-      top.appendChild(card);
-
-      if (node.sides && node.sides.length) {
-        const stack = document.createElement("div");
-        stack.className = "side-stack";
-        node.sides.forEach((side) => {
-          const sCard = document.createElement("div");
-          sCard.className = "side-card" + (side.kind === "advisor" ? " advisor" : "") + (side.id === selectedId ? " selected" : "");
-          sCard.draggable = true;
-          sCard.innerHTML = `
-            ${avatarHtml(side)}
-            <div class="card-info">
-              <div class="card-title">${esc(side.name)}</div>
-              <div class="card-role">${esc(side.role || "")}</div>
-              <span class="badge">${side.kind === "advisor" ? "ที่ปรึกษา (เส้นประ)" : "ตำแหน่ง"}</span>
+        <!-- Transformable Tree Wrapper -->
+        <div id="tree-viewport" class="w-full h-full flex items-center justify-center origin-center">
+            <div id="tree-wrapper" class="tree p-20 transition-transform duration-75 ease-out origin-top-left inline-block">
+                <!-- Org Chart Tree Rendered Here -->
             </div>
-          `;
-          sCard.onclick = (e) => { e.stopPropagation(); selectedId = side.id; render(); };
+        </div>
 
-          sCard.ondragstart = (e) => { e.stopPropagation(); dragPayload = { type: "side", id: side.id }; };
-          sCard.ondragover = (e) => {
-            e.preventDefault();
-            const rect = sCard.getBoundingClientRect();
-            const before = e.clientY < rect.top + rect.height / 2;
-            sCard.classList.toggle("drop-before", before);
-            sCard.classList.toggle("drop-after", !before);
-          };
-          sCard.ondragleave = () => sCard.classList.remove("drop-before", "drop-after");
-          sCard.ondrop = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const rect = sCard.getBoundingClientRect();
-            const insertBefore = e.clientY < rect.top + rect.height / 2;
-            sCard.classList.remove("drop-before", "drop-after");
-            if (!dragPayload || dragPayload.type !== "side" || dragPayload.id === side.id) return;
-            const src = findSideOwner(state, dragPayload.id);
-            if (!src) return;
-            pushUndo();
-            src.owner.sides.splice(src.index, 1);
-            let targetIdx = node.sides.findIndex(x => x.id === side.id);
-            if (targetIdx === -1) targetIdx = node.sides.length;
-            if (!insertBefore) targetIdx += 1;
-            node.sides.splice(targetIdx, 0, src.item);
-            dragPayload = null;
-            render();
-          };
-          stack.appendChild(sCard);
-        });
-        top.appendChild(stack);
-      }
+    </main>
 
-      block.appendChild(top);
-
-      if (node.children && node.children.length) {
-        const chWrap = document.createElement("div");
-        chWrap.className = "children-wrap";
-        node.children.forEach(ch => {
-          const row = document.createElement("div");
-          row.className = "child-row";
-          row.appendChild(renderNode(ch));
-          chWrap.appendChild(row);
-        });
-        block.appendChild(chWrap);
-      }
-      return block;
-    }
-
-    function syncInputs() {
-      const target = getSelectedTarget();
-      document.getElementById("nameInput").value = target.name || "";
-      document.getElementById("roleInput").value = target.role || "";
-      document.getElementById("avatarPreviewBox").innerHTML = avatarHtml(target);
-    }
-
-    function render() {
-      const chart = document.getElementById("chart");
-      chart.innerHTML = "";
-      chart.appendChild(renderNode(state));
-      renderTreeList();
-      syncInputs();
-    }
-
-    // ===== Cloud API (Google Apps Script) =====
-    async function loadHistoryList() {
-      const box = document.getElementById("historyList");
-      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
-        box.innerHTML = `<div class="status-text" style="padding:6px;">กรุณาใส่ GAS_URL ก่อนใช้งาน Cloud</div>`;
-        return;
-      }
-      try {
-        box.innerHTML = `<div class="status-text" style="padding:6px;">กำลังโหลด...</div>`;
-        const res = await fetch(`${GAS_URL}?action=list`);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "โหลดไม่สำเร็จ");
-
-        if (!json.items.length) {
-          box.innerHTML = `<div class="status-text" style="padding:6px;">ยังไม่มีประวัติผังที่บันทึก</div>`;
-          return;
-        }
-        box.innerHTML = "";
-        json.items.forEach(item => {
-          const row = document.createElement("div");
-          row.className = "history-item" + (item.id === currentChartId ? " current" : "");
-          row.innerHTML = `
-            <div class="history-meta">
-              <div class="history-name">${esc(item.title)}</div>
-              <div class="history-time">${esc(item.updatedAt)}</div>
+    <!-- History Modal Dialog -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full flex flex-col max-h-[85vh] overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="history" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">ประวัติผังองค์กรที่บันทึกไว้</h3>
+                        <p class="text-xs text-slate-500">เลือกผังเพื่อเปิดแก้ไขและบันทึกอัปเดตได้</p>
+                    </div>
+                </div>
+                <button onclick="closeHistoryModal()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
-            <div class="history-actions">
-              <button class="mini-btn" type="button" data-act="edit">แก้ไข</button>
-              <button class="mini-btn del" type="button" data-act="del">ลบ</button>
+            
+            <div id="history-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+                <!-- History items injected here -->
             </div>
-          `;
-          row.querySelector('[data-act="edit"]').onclick = () => loadChartById(item.id);
-          row.querySelector('[data-act="del"]').onclick = () => deleteChartById(item.id, item.title);
-          box.appendChild(row);
-        });
-      } catch (err) {
-        box.innerHTML = `<div class="status-text" style="padding:6px;color:#f87171;">โหลดไม่สำเร็จ: ${esc(err.message)}</div>`;
-      }
-    }
 
-    async function loadChartById(id) {
-      try {
-        setStatus("กำลังโหลดผัง...");
-        const res = await fetch(`${GAS_URL}?action=get&id=${encodeURIComponent(id)}`);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "ไม่พบผัง");
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+                <button onclick="fetchHistoryList()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    รีเฟรชรายการ
+                </button>
+                <button onclick="closeHistoryModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
 
-        currentChartId = json.item.id;
-        state = json.item.data;
-        selectedId = state.id;
-        historyStack = [];
-        document.getElementById("chartTitleInput").value = json.item.title || "";
-        render();
-        loadHistoryList();
-        setStatus("โหลดผัง \"" + json.item.title + "\" เรียบร้อย");
-      } catch (err) {
-        setStatus("เกิดข้อผิดพลาด: " + err.message);
-      }
-    }
+    <!-- Custom Confirm Modal Dialog -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4 transform transition-all">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 id="modal-title" class="text-base font-bold text-slate-900">ยืนยันการลบ</h3>
+                    <p id="modal-message" class="text-sm text-slate-600 mt-1">คุณแน่ใจหรือไม่ว่าต้องการดำเนินการนี้?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    ยกเลิก
+                </button>
+                <button id="modal-confirm-btn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors">
+                    ยืนยัน
+                </button>
+            </div>
+        </div>
+    </div>
 
-    async function saveChartToCloud() {
-      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
-        alert("กรุณาใส่ GAS_URL ในโค้ด index.html ก่อนบันทึกขึ้นเว็บ");
-        return;
-      }
-      const titleInput = document.getElementById("chartTitleInput");
-      const title = titleInput.value.trim() || state.name || "ผังองค์กรใหม่";
-      titleInput.value = title;
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:right-24 sm:translate-x-0 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-      const btn = document.getElementById("saveCloudBtn");
-      btn.disabled = true;
-      setStatus("กำลังบันทึกผังขึ้น Google Sheets...");
-      try {
-        const res = await fetch(GAS_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "save",
-            id: currentChartId,
-            title: title,
-            data: state
-          })
-        });
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "บันทึกไม่สำเร็จ");
+    <script>
+        // =========================================================================
+        // ใส่ Web App URL จาก Google Apps Script ที่ Deploy แล้วตรงนี้
+        // =========================================================================
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby0lyK64xaOwZdERBxGUBgnI8ycTbFLIY_A8kLF-yoIQgToL9lIbsm7Tt4VFCSvvoImGg/exec';
 
-        currentChartId = json.id;
-        setStatus("บันทึก \"" + json.title + "\" แล้ว (" + json.updatedAt + ")");
-        loadHistoryList();
-      } catch (err) {
-        setStatus("บันทึกไม่สำเร็จ: " + err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    }
+        // --- Constants & Color Themes ---
+        const STORAGE_KEY = 'orgchart_builder_data_v2';
+        const CURRENT_CHART_META_KEY = 'orgchart_current_meta_v1';
+        const THEME_KEY = 'orgchart_builder_theme';
+        const COLOR_THEMES = [
+            { id: 'emerald', hex: '#10b981', name: 'เขียวมรกต' },
+            { id: 'orange', hex: '#f97316', name: 'ส้ม' },
+            { id: 'rose', hex: '#e11d48', name: 'แดงกุหลาบ' },
+            { id: 'blue', hex: '#2563eb', name: 'น้ำเงิน' },
+            { id: 'indigo', hex: '#4f46e5', name: 'คราม' },
+            { id: 'amber', hex: '#d97706', name: 'ส้มทอง' },
+            { id: 'purple', hex: '#9333ea', name: 'ม่วง' },
+            { id: 'slate', hex: '#334155', name: 'เทาเข้ม' },
+        ];
 
-    async function deleteChartById(id, title) {
-      if (!confirm(`ต้องการลบผัง "${title}" ใช่หรือไม่?`)) return;
-      try {
-        setStatus("กำลังลบ...");
-        const res = await fetch(GAS_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "delete", id: id })
-        });
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "ลบไม่สำเร็จ");
-        if (currentChartId === id) currentChartId = null;
-        loadHistoryList();
-        setStatus("ลบผังเรียบร้อย");
-      } catch (err) {
-        setStatus("ลบไม่สำเร็จ: " + err.message);
-      }
-    }
-
-    // อัปโหลดรูปภาพเข้า Google Drive
-    document.getElementById("uploadAvatarBtn").onclick = () => {
-      document.getElementById("avatarFileInput").click();
-    };
-    document.getElementById("avatarFileInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (GAS_URL.includes("PUT_YOUR_SCRIPT_ID_HERE")) {
-        alert("กรุณาใส่ GAS_URL ก่อนอัปโหลดรูปเข้า Google Drive");
-        e.target.value = "";
-        return;
-      }
-      setStatus("กำลังอัปโหลดรูปขึ้น Google Drive...");
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const base64 = String(reader.result).split(",")[1];
-          const res = await fetch(GAS_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "uploadImage",
-              base64: base64,
-              mimeType: file.type || "image/png",
-              fileName: file.name
-            })
-          });
-          const json = await res.json();
-          if (!json.ok) throw new Error(json.error || "อัปโหลดรูปไม่สำเร็จ");
-          const target = getSelectedTarget();
-          target.avatar = json.url;
-          render();
-          setStatus("อัปโหลดรูปเรียบร้อย (อย่าลืมกดบันทึกผัง)");
-        } catch (err) {
-          setStatus("อัปโหลดรูปไม่สำเร็จ: " + err.message);
-        } finally {
-          e.target.value = "";
+        function generateId(prefix = 'id') {
+            return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
         }
-      };
-      reader.readAsDataURL(file);
-    });
 
-    document.getElementById("removeAvatarBtn").onclick = () => {
-      const target = getSelectedTarget();
-      if (!target.avatar) return;
-      pushUndo();
-      target.avatar = "";
-      render();
-    };
+        // --- Sample Initial Data ---
+        function getSampleData() {
+            return {
+                id: 'n-root',
+                type: 'department',
+                name: 'สำนักงานเลขานุการผู้บัญชาการ',
+                title: 'ส่วนปฏิบัติการพิเศษ',
+                department: 'HQ',
+                color: '#2563eb',
+                avatar: null,
+                positions: [],
+                children: [
+                    {
+                        id: 'n-staff',
+                        type: 'department',
+                        name: 'สำนักงานเสนาธิการ',
+                        title: 'ปฏิบัติการพิเศษ',
+                        department: 'Dept 1',
+                        color: '#10b981',
+                        avatar: null,
+                        positions: [
+                            {
+                                id: 'p-1',
+                                type: 'position',
+                                name: 'Assistant',
+                                title: 'Secretary / Assistant',
+                                department: 'Dept 1',
+                                color: '#e11d48',
+                                avatar: null
+                            },
+                            {
+                                id: 'p-2',
+                                type: 'position',
+                                name: 'Staff Officer',
+                                title: 'เจ้าหน้าที่ประสานงาน',
+                                department: 'Dept 1',
+                                color: '#f97316',
+                                avatar: null
+                            },
+                            {
+                                id: 'a-1',
+                                type: 'advisor',
+                                name: 'ที่ปรึกษาพิเศษ',
+                                title: 'ด้านยุทธศาสตร์และแผนงาน',
+                                department: 'Advisor',
+                                color: '#9333ea',
+                                avatar: null
+                            }
+                        ],
+                        children: [
+                            {
+                                id: 'n-team1',
+                                type: 'department',
+                                name: 'Team 1.1',
+                                title: 'ฝ่ายวิเคราะห์ข้อมูล',
+                                department: 'Dept 1',
+                                color: '#334155',
+                                avatar: null,
+                                positions: [],
+                                children: []
+                            },
+                            {
+                                id: 'n-team2',
+                                type: 'department',
+                                name: 'Team 1.2',
+                                title: 'ฝ่ายปฏิบัติการภาคสนาม',
+                                department: 'Dept 1',
+                                color: '#334155',
+                                avatar: null,
+                                positions: [],
+                                children: []
+                            }
+                        ]
+                    },
+                    {
+                        id: 'n-admin',
+                        type: 'department',
+                        name: 'ฝ่ายอำนวยการ',
+                        title: 'งานบริหารและทรัพยากร',
+                        department: 'Dept 2',
+                        color: '#4f46e5',
+                        avatar: null,
+                        positions: [
+                            {
+                                id: 'p-3',
+                                type: 'position',
+                                name: 'Admin Lead',
+                                title: 'หัวหน้างานธุรการ',
+                                department: 'Dept 2',
+                                color: '#d97706',
+                                avatar: null
+                            }
+                        ],
+                        children: []
+                    }
+                ]
+            };
+        }
 
-    // ===== Event listeners =====
-    document.getElementById("nameInput").addEventListener("input", (e) => {
-      const target = getSelectedTarget();
-      target.name = e.target.value;
-      render();
-    });
-    document.getElementById("roleInput").addEventListener("input", (e) => {
-      const target = getSelectedTarget();
-      target.role = e.target.value;
-      render();
-    });
+        // --- App State ---
+        let treeData = null;
+        let selectedId = null;
+        let currentChartId = null; // null = ผังใหม่ที่ยังไม่เคยบันทึกขึ้น Cloud
+        let historyStack = [];
+        let draggedNodeId = null;
+        let draggedNodeType = null;
 
-    document.getElementById("addDeptBtn").onclick = addDept;
-    document.getElementById("addRoleBtn").onclick = () => addSide("position");
-    document.getElementById("addAdvisorBtn").onclick = () => addSide("advisor");
-    document.getElementById("saveCloudBtn").onclick = saveChartToCloud;
-    document.getElementById("refreshHistoryBtn").onclick = loadHistoryList;
+        // Pan & Zoom State
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDraggingCanvas = false;
+        let startX = 0;
+        let startY = 0;
 
-    document.getElementById("newChartBtn").onclick = () => {
-      currentChartId = null;
-      state = { id: "root", name: "หน่วยงานหลัก", role: "ส่วนบริหาร", avatar: "", sides: [], children: [] };
-      selectedId = state.id;
-      historyStack = [];
-      document.getElementById("chartTitleInput").value = "";
-      render();
-      loadHistoryList();
-      setStatus("เริ่มสร้างผังใหม่ (กดบันทึกผังเพื่อเพิ่มลงประวัติ)");
-    };
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTheme();
+            lucide.createIcons();
+            initColorPicker();
+            loadFromStorage();
+            setupPanAndZoom();
+            setupMobileSidebar();
+            renderApp();
+            updateCloudStatusUI();
+            setTimeout(resetView, 120);
+        });
 
-    document.getElementById("deleteBtn").onclick = () => {
-      if (selectedId === state.id) return;
-      pushUndo();
-      const sideOwner = findSideOwner(state, selectedId);
-      if (sideOwner) sideOwner.owner.sides.splice(sideOwner.index, 1);
-      else removeDept(state, selectedId);
-      selectedId = state.id;
-      render();
-    };
+        // --- Cloud API Integration (Google Apps Script) ---
+        function checkGasUrl() {
+            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) {
+                showToast('กรุณาใส่ Web App URL ของ Google Apps Script ในโค้ดก่อนใช้งาน', 'error');
+                return false;
+            }
+            return true;
+        }
 
-    document.getElementById("undoBtn").onclick = () => {
-      const prev = historyStack.pop();
-      if (!prev) return;
-      state = JSON.parse(prev);
-      selectedId = state.id;
-      render();
-    };
+        function updateCloudStatusUI() {
+            const badge = document.getElementById('chart-status-badge');
+            const saveLabel = document.getElementById('btn-save-label');
+            const saveAsNewBtn = document.getElementById('btn-save-as-new');
+            const createNewBtn = document.getElementById('btn-create-new');
 
-    document.getElementById("resetBtn").onclick = () => {
-      pushUndo();
-      state = initialData();
-      selectedId = state.id;
-      render();
-    };
+            if (currentChartId) {
+                badge.textContent = 'กำลังแก้ไขผังที่บันทึกแล้ว';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                saveLabel.textContent = 'บันทึกอัปเดต';
+                saveAsNewBtn.classList.remove('hidden');
+                createNewBtn.classList.remove('col-span-2');
+            } else {
+                badge.textContent = 'ผังใหม่ (ยังไม่บันทึก)';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                saveLabel.textContent = 'บันทึกผัง';
+                saveAsNewBtn.classList.add('hidden');
+                createNewBtn.classList.add('col-span-2');
+            }
+        }
 
-    render();
-    loadHistoryList();
-  </script>
+        async function saveChartToCloud(saveAsNew = false) {
+            if (!checkGasUrl()) return;
+            if (!treeData) {
+                showToast('ไม่มีข้อมูลผังองค์กรสำหรับบันทึก', 'error');
+                return;
+            }
+
+            const nameInput = document.getElementById('input-chart-name');
+            let chartName = nameInput.value.trim();
+            if (!chartName) {
+                chartName = treeData.name ? `ผัง${treeData.name}` : 'ผังองค์กรไม่มีชื่อ';
+                nameInput.value = chartName;
+            }
+
+            const targetId = saveAsNew ? null : currentChartId;
+            const btn = document.getElementById('btn-save-cloud');
+            const origHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> กำลังบันทึก...`;
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'saveChart',
+                        id: targetId,
+                        name: chartName,
+                        treeData: treeData
+                    })
+                });
+                const res = await response.json();
+                if (res.status === 'success') {
+                    currentChartId = res.id;
+                    saveToStorage();
+                    updateCloudStatusUI();
+                    showToast(saveAsNew ? 'บันทึกเพิ่มเป็นผังใหม่เรียบร้อยแล้ว' : 'บันทึกข้อมูลผังองค์กรลงระบบแล้ว');
+                } else {
+                    throw new Error(res.message || 'บันทึกไม่สำเร็จ');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดในการบันทึก: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+                updateCloudStatusUI();
+                lucide.createIcons();
+            }
+        }
+
+        function createNewBlankChart() {
+            openModal(
+                'สร้างผังองค์กรใหม่',
+                'ต้องการล้างกระดานเพื่อสร้างผังใหม่ใช่หรือไม่? (ผังที่บันทึกไว้ในประวัติจะยังคงอยู่)',
+                () => {
+                    pushHistory();
+                    currentChartId = null;
+                    document.getElementById('input-chart-name').value = '';
+                    treeData = {
+                        id: generateId('n'),
+                        type: 'department',
+                        name: 'สำนักงานใหญ่',
+                        title: 'หน่วยงานบริหารสูงสุด',
+                        department: 'HQ',
+                        color: '#2563eb',
+                        avatar: null,
+                        positions: [],
+                        children: []
+                    };
+                    selectedId = treeData.id;
+                    saveToStorage();
+                    updateCloudStatusUI();
+                    renderApp();
+                    resetView();
+                    showToast('เริ่มสร้างผังองค์กรใหม่แล้ว');
+                }
+            );
+        }
+
+        function openHistoryModal() {
+            if (!checkGasUrl()) return;
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            fetchHistoryList();
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function fetchHistoryList() {
+            const container = document.getElementById('history-list-container');
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-10 text-slate-400">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-500 mb-2"></i>
+                    <span class="text-xs">กำลังโหลดรายการผังองค์กร...</span>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(`${GAS_WEB_APP_URL}?action=list`);
+                const res = await response.json();
+                if (res.status !== 'success') throw new Error(res.message);
+
+                if (!res.data || res.data.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-10 text-slate-400">
+                            <i data-lucide="folder-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                            <p class="text-xs">ยังไม่มีประวัติผังองค์กรที่บันทึกไว้</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                container.innerHTML = res.data.map(item => {
+                    const isCurrent = item.id === currentChartId;
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl border ${isCurrent ? 'border-blue-400 bg-blue-50/40' : 'border-slate-200 bg-white'} hover:border-blue-300 transition-colors gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name)}</h4>
+                                    ${isCurrent ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 shrink-0">เปิดอยู่</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">อัปเดตล่าสุด: ${escapeHtml(item.updatedAt)}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="loadChartFromCloud('${escapeHtml(item.id)}')" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                                    เปิดแก้ไข
+                                </button>
+                                <button onclick="deleteChartFromCloud('${escapeHtml(item.id)}', '${escapeHtml(item.name)}')" title="ลบผังนี้" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                lucide.createIcons();
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-rose-500 text-xs">
+                        โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message)}
+                    </div>
+                `;
+            }
+        }
+
+        async function loadChartFromCloud(chartId) {
+            const container = document.getElementById('history-list-container');
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-10 text-slate-400">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-500 mb-2"></i>
+                    <span class="text-xs">กำลังเปิดผังองค์กร...</span>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(`${GAS_WEB_APP_URL}?action=get&id=${encodeURIComponent(chartId)}`);
+                const res = await response.json();
+                if (res.status !== 'success') throw new Error(res.message);
+
+                pushHistory();
+                treeData = res.data.treeData;
+                currentChartId = res.data.id;
+                document.getElementById('input-chart-name').value = res.data.name || '';
+                selectedId = treeData ? treeData.id : null;
+
+                saveToStorage();
+                updateCloudStatusUI();
+                renderApp();
+                resetView();
+                closeHistoryModal();
+                showToast(`เปิดผัง "${res.data.name}" เรียบร้อยแล้ว`);
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถเปิดผังได้: ' + err.message, 'error');
+                fetchHistoryList();
+            }
+        }
+
+        function deleteChartFromCloud(chartId, chartName) {
+            openModal('ยืนยันการลบประวัติผัง', `ต้องการลบ "${chartName}" ออกจากระบบถาวรใช่หรือไม่?`, async () => {
+                try {
+                    const response = await fetch(GAS_WEB_APP_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'deleteChart',
+                            id: chartId
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success') {
+                        if (currentChartId === chartId) {
+                            currentChartId = null;
+                            saveToStorage();
+                            updateCloudStatusUI();
+                        }
+                        showToast('ลบผังออกจากประวัติแล้ว');
+                        fetchHistoryList();
+                    }
+                } catch (err) {
+                    showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
+                }
+            });
+        }
+
+        // --- Theme Toggle (Light / Dark Mode) ---
+        function loadTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+            updateThemeIcon();
+        }
+
+        function toggleTheme() {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            updateThemeIcon();
+            showToast(isDark ? 'เปลี่ยนเป็นโหมดมืด (Dark Mode) แล้ว' : 'เปลี่ยนเป็นโหมดสว่าง (Light Mode) แล้ว');
+        }
+
+        function updateThemeIcon() {
+            const btn = document.getElementById('btn-theme-toggle');
+            if (!btn) return;
+            const isDark = document.body.classList.contains('dark-mode');
+            btn.innerHTML = isDark
+                ? `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>`
+                : `<i data-lucide="moon" class="w-4 h-4 text-slate-500"></i>`;
+            btn.title = isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function pushHistory() {
+            if (treeData) {
+                historyStack.push(JSON.stringify(treeData));
+                if (historyStack.length > 25) historyStack.shift();
+            }
+            updateUndoButton();
+        }
+
+        function undo() {
+            if (historyStack.length === 0) return;
+            const prevState = historyStack.pop();
+            treeData = JSON.parse(prevState);
+            if (treeData && !findAnyNode(treeData, selectedId)) {
+                selectedId = treeData.id;
+            }
+            saveToStorage();
+            renderApp();
+            updateUndoButton();
+            showToast('ย้อนกลับการกระทำล่าสุดแล้ว');
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('btn-undo');
+            if (btn) btn.disabled = historyStack.length === 0;
+        }
+
+        function loadFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                const savedMeta = localStorage.getItem(CURRENT_CHART_META_KEY);
+                if (savedMeta) {
+                    const meta = JSON.parse(savedMeta);
+                    currentChartId = meta.id || null;
+                    document.getElementById('input-chart-name').value = meta.name || '';
+                }
+                if (saved) {
+                    treeData = JSON.parse(saved);
+                    selectedId = treeData ? treeData.id : null;
+                } else {
+                    treeData = getSampleData();
+                    selectedId = 'n-staff';
+                    saveToStorage();
+                }
+            } catch (e) {
+                console.error('Failed to load from storage', e);
+                treeData = getSampleData();
+                selectedId = 'n-staff';
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(treeData));
+                const chartName = document.getElementById('input-chart-name') ? document.getElementById('input-chart-name').value : '';
+                localStorage.setItem(CURRENT_CHART_META_KEY, JSON.stringify({
+                    id: currentChartId,
+                    name: chartName
+                }));
+            } catch (e) {
+                console.error('Failed to save to storage', e);
+            }
+        }
+
+        // --- Tree & Position Helper Functions ---
+        function findAnyNode(node, id) {
+            if (!node) return null;
+            if (node.id === id) return node;
+            if (node.positions) {
+                for (let pos of node.positions) {
+                    if (pos.id === id) return pos;
+                }
+            }
+            if (node.children) {
+                for (let child of node.children) {
+                    const found = findAnyNode(child, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function findDepartmentNode(node, id) {
+            if (!node) return null;
+            if (node.id === id) return node;
+            if (node.children) {
+                for (let child of node.children) {
+                    const found = findDepartmentNode(child, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function findParentOfAny(node, targetId, parent = null) {
+            if (!node) return null;
+            if (node.id === targetId) return parent;
+            if (node.positions) {
+                for (let pos of node.positions) {
+                    if (pos.id === targetId) return node;
+                }
+            }
+            if (node.children) {
+                for (let child of node.children) {
+                    const found = findParentOfAny(child, targetId, node);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function isDescendant(root, possibleDescendantId) {
+            if (!root || !root.children) return false;
+            for (let child of root.children) {
+                if (child.id === possibleDescendantId) return true;
+                if (isDescendant(child, possibleDescendantId)) return true;
+            }
+            return false;
+        }
+
+        function extractNodeById(root, id) {
+            if (!root) return null;
+            if (root.positions) {
+                const pIdx = root.positions.findIndex(p => p.id === id);
+                if (pIdx !== -1) {
+                    return root.positions.splice(pIdx, 1)[0];
+                }
+            }
+            if (root.children) {
+                const cIdx = root.children.findIndex(c => c.id === id);
+                if (cIdx !== -1) {
+                    return root.children.splice(cIdx, 1)[0];
+                }
+                for (let child of root.children) {
+                    const extracted = extractNodeById(child, id);
+                    if (extracted) return extracted;
+                }
+            }
+            return null;
+        }
+
+        function getInitials(name) {
+            if (!name || !name.trim()) return '?';
+            const clean = name.trim();
+            const parts = clean.split(/\s+/);
+            if (parts.length >= 2) {
+                return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+            }
+            return clean.charAt(0).toUpperCase();
+        }
+
+        // --- Rendering ---
+        function renderApp() {
+            const wrapper = document.getElementById('tree-wrapper');
+            if (!treeData) {
+                wrapper.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center p-12 bg-white/80 backdrop-blur rounded-3xl border border-dashed border-slate-300 shadow-sm">
+                        <div class="w-16 h-16 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mb-4">
+                            <i data-lucide="network" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800">พื้นที่ว่างพร้อมสร้างผังองค์กร</h3>
+                        <p class="text-sm text-slate-500 mt-1 mb-5">คลิกปุ่มด้านซ้ายเพื่อเพิ่มหน่วยงานสูงสุด หรือโหลดข้อมูลตัวอย่าง</p>
+                        <button onclick="addRootNode()" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                            + สร้างหน่วยงานแรก (Root)
+                        </button>
+                    </div>
+                `;
+                updateSidebarEditor();
+                lucide.createIcons();
+                return;
+            }
+
+            wrapper.innerHTML = `<ul>${buildTreeHTML(treeData)}</ul>`;
+            updateSidebarEditor();
+            lucide.createIcons();
+        }
+
+        function buildTreeHTML(node) {
+            const isSelected = node.id === selectedId;
+            const initials = getInitials(node.name);
+            const color = node.color || '#10b981';
+            const hasPositions = node.positions && node.positions.length > 0;
+            const hasChildren = node.children && node.children.length > 0;
+
+            const avatarContent = node.avatar
+                ? `<img src="${node.avatar}" crossorigin="anonymous" alt="${escapeHtml(node.name)}" class="w-full h-full object-cover">`
+                : `<span class="text-lg font-bold">${escapeHtml(initials)}</span>`;
+
+            const departmentBadge = node.department
+                ? `<span class="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full mt-2 text-white shadow-xs" style="background-color: ${color};">${escapeHtml(node.department)}</span>`
+                : '';
+
+            let positionsHTML = '';
+            if (hasPositions) {
+                const posRows = node.positions.map(pos => buildPositionHTML(pos)).join('');
+                positionsHTML = `
+                    <div class="positions-wrapper ${!hasChildren ? 'no-children' : ''}">
+                        <div class="positions-spine">
+                            ${posRows}
+                        </div>
+                    </div>
+                `;
+            }
+
+            let childrenHTML = '';
+            if (hasChildren) {
+                childrenHTML = `<ul>${node.children.map(child => buildTreeHTML(child)).join('')}</ul>`;
+            }
+
+            return `
+                <li>
+                    <div class="inline-flex flex-col items-center">
+                        <div 
+                            draggable="true"
+                            ondragstart="handleDragStart(event, '${node.id}', 'department')"
+                            ondragend="handleDragEnd(event)"
+                            ondragover="handleDragOver(event, '${node.id}')"
+                            ondragleave="handleDragLeave(event)"
+                            ondrop="handleDrop(event, '${node.id}')"
+                            onclick="selectNode('${node.id}', event)"
+                            class="node-card relative inline-flex flex-col items-center bg-white border-[3px] ${isSelected ? 'selected border-orange-500' : 'border-slate-500'} rounded-2xl shadow-md w-56 px-4 pt-4 pb-3.5 text-center cursor-pointer overflow-visible"
+                        >
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center text-white shrink-0 shadow-sm overflow-hidden mb-2.5" style="background-color: ${color};">
+                                ${avatarContent}
+                            </div>
+                            
+                            <h3 class="text-sm font-bold text-slate-900 leading-snug w-full truncate" title="${escapeHtml(node.name || 'ไม่ระบุชื่อ')}">
+                                ${escapeHtml(node.name || 'ไม่ระบุชื่อ')}
+                            </h3>
+                            <p class="text-[11px] font-medium text-slate-500 line-clamp-2 leading-snug mt-0.5" title="${escapeHtml(node.title || '')}">
+                                ${escapeHtml(node.title || '')}
+                            </p>
+                            ${departmentBadge}
+
+                            <button 
+                                onclick="addDepartmentNode('${node.id}', event)" 
+                                title="เพิ่มหน่วยงาน"
+                                class="quick-add-btn absolute -bottom-3.5 left-1/2 w-7 h-7 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-md flex items-center justify-center border-2 border-white z-20"
+                            >
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        ${positionsHTML}
+                    </div>
+                    ${childrenHTML}
+                </li>
+            `;
+        }
+
+        function buildPositionHTML(pos) {
+            const isSelected = pos.id === selectedId;
+            const isAdvisor = pos.type === 'advisor';
+            const initials = getInitials(pos.name);
+            const color = pos.color || (isAdvisor ? '#9333ea' : '#e11d48');
+
+            const avatarContent = pos.avatar
+                ? `<img src="${pos.avatar}" crossorigin="anonymous" alt="${escapeHtml(pos.name)}" class="w-full h-full object-cover">`
+                : `<span class="text-sm font-bold">${escapeHtml(initials)}</span>`;
+
+            const advisorTag = isAdvisor
+                ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full mt-1 mr-1 bg-purple-100 text-purple-700 border border-purple-300">ที่ปรึกษา</span>`
+                : '';
+
+            const badge = pos.department
+                ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full mt-1 text-white" style="background-color: ${color};">${escapeHtml(pos.department)}</span>`
+                : '';
+
+            const borderClass = isSelected
+                ? 'selected border-orange-500'
+                : (isAdvisor ? 'border-purple-600' : 'border-slate-500');
+
+            return `
+                <div class="position-branch-row ${isAdvisor ? 'is-advisor' : ''}">
+                    <div class="position-card-slot">
+                        <div 
+                            draggable="true"
+                            ondragstart="handleDragStart(event, '${pos.id}', '${pos.type || 'position'}')"
+                            ondragend="handleDragEnd(event)"
+                            ondragover="handlePositionDragOver(event, '${pos.id}')"
+                            ondragleave="handlePositionDragLeave(event)"
+                            ondrop="handlePositionDrop(event, '${pos.id}')"
+                            onclick="selectNode('${pos.id}', event)"
+                            class="node-card relative flex items-center gap-3 bg-white border-[2.5px] ${borderClass} rounded-xl shadow-md w-56 p-2.5 text-left cursor-pointer"
+                        >
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs overflow-hidden" style="background-color: ${color};">
+                                ${avatarContent}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(pos.name || (isAdvisor ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่'))}">
+                                    ${escapeHtml(pos.name || (isAdvisor ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่'))}
+                                </h4>
+                                <p class="text-[10px] font-medium text-slate-500 truncate mt-0.5" title="${escapeHtml(pos.title || '')}">
+                                    ${escapeHtml(pos.title || '')}
+                                </p>
+                                <div class="flex flex-wrap items-center">${advisorTag}${badge}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"');
+        }
+
+        // --- Drag & Drop Reparenting ---
+        function handleDragStart(event, nodeId, nodeType) {
+            event.stopPropagation();
+            draggedNodeId = nodeId;
+            draggedNodeType = nodeType;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', nodeId);
+            setTimeout(() => {
+                event.target.classList.add('dragging');
+            }, 0);
+        }
+
+        function handleDragEnd(event) {
+            event.target.classList.remove('dragging');
+            document.querySelectorAll('.drop-target, .drop-before, .drop-after').forEach(el => {
+                el.classList.remove('drop-target', 'drop-before', 'drop-after');
+            });
+            draggedNodeId = null;
+            draggedNodeType = null;
+        }
+
+        function handleDragOver(event, targetDeptId) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!draggedNodeId || draggedNodeId === targetDeptId) return;
+
+            if (draggedNodeType === 'department') {
+                const draggedDept = findDepartmentNode(treeData, draggedNodeId);
+                if (isDescendant(draggedDept, targetDeptId)) {
+                    event.dataTransfer.dropEffect = 'none';
+                    return;
+                }
+            }
+
+            event.dataTransfer.dropEffect = 'move';
+            event.currentTarget.classList.add('drop-target');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('drop-target');
+        }
+
+        function handleDrop(event, targetDeptId) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.classList.remove('drop-target');
+
+            if (!draggedNodeId || draggedNodeId === targetDeptId) return;
+            if (treeData && treeData.id === draggedNodeId) {
+                showToast('ไม่สามารถย้ายหน่วยงานสูงสุด (Root) ได้', 'error');
+                return;
+            }
+
+            const targetDept = findDepartmentNode(treeData, targetDeptId);
+            if (!targetDept) return;
+
+            if (draggedNodeType === 'department') {
+                const draggedDept = findDepartmentNode(treeData, draggedNodeId);
+                if (isDescendant(draggedDept, targetDeptId)) {
+                    showToast('ไม่สามารถย้ายหน่วยงานแม่ไปอยู่ใต้หน่วยงานลูกได้', 'error');
+                    return;
+                }
+            }
+
+            pushHistory();
+            const extracted = extractNodeById(treeData, draggedNodeId);
+            if (!extracted) return;
+
+            if (draggedNodeType === 'position' || draggedNodeType === 'advisor') {
+                if (!targetDept.positions) targetDept.positions = [];
+                targetDept.positions.push(extracted);
+                const label = draggedNodeType === 'advisor' ? 'ที่ปรึกษา' : 'ตำแหน่ง';
+                showToast(`ย้าย${label} "${extracted.name}" ไปอยู่ใต้ "${targetDept.name}" แล้ว`);
+            } else {
+                if (!targetDept.children) targetDept.children = [];
+                targetDept.children.push(extracted);
+                showToast(`ย้ายหน่วยงาน "${extracted.name}" ไปอยู่ใต้ "${targetDept.name}" แล้ว`);
+            }
+
+            selectedId = extracted.id;
+            saveToStorage();
+            renderApp();
+        }
+
+        // --- Position & Advisor Reordering ---
+        function handlePositionDragOver(event, targetPosId) {
+            if (!draggedNodeId || draggedNodeId === targetPosId) return;
+            if (draggedNodeType !== 'position' && draggedNodeType !== 'advisor') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = 'move';
+
+            const rect = event.currentTarget.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const isBefore = event.clientY < midY;
+
+            event.currentTarget.classList.toggle('drop-before', isBefore);
+            event.currentTarget.classList.toggle('drop-after', !isBefore);
+        }
+
+        function handlePositionDragLeave(event) {
+            event.currentTarget.classList.remove('drop-before', 'drop-after');
+        }
+
+        function handlePositionDrop(event, targetPosId) {
+            if (!draggedNodeId || draggedNodeId === targetPosId) return;
+            if (draggedNodeType !== 'position' && draggedNodeType !== 'advisor') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const rect = event.currentTarget.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const insertBefore = event.clientY < midY;
+
+            event.currentTarget.classList.remove('drop-before', 'drop-after');
+
+            const sourceParent = findParentOfAny(treeData, draggedNodeId);
+            const targetParent = findParentOfAny(treeData, targetPosId);
+            if (!sourceParent || !targetParent) return;
+
+            pushHistory();
+
+            const oldIndex = sourceParent.positions.findIndex(p => p.id === draggedNodeId);
+            const targetIndexBeforeRemoval = targetParent.positions.findIndex(p => p.id === targetPosId);
+            if (oldIndex === -1 || targetIndexBeforeRemoval === -1) return;
+
+            const [movedItem] = sourceParent.positions.splice(oldIndex, 1);
+
+            let insertIndex = targetParent.positions.findIndex(p => p.id === targetPosId);
+            if (!insertBefore) {
+                insertIndex += 1;
+            }
+
+            targetParent.positions.splice(insertIndex, 0, movedItem);
+
+            selectedId = movedItem.id;
+            saveToStorage();
+            renderApp();
+
+            const label = movedItem.type === 'advisor' ? 'ที่ปรึกษา' : 'ตำแหน่ง';
+            showToast(`สลับลำดับ${label} "${movedItem.name}" เรียบร้อยแล้ว`);
+        }
+
+        // --- Sidebar Editor ---
+        function initColorPicker() {
+            const container = document.getElementById('color-picker');
+            container.innerHTML = COLOR_THEMES.map(theme => `
+                <button 
+                    type="button"
+                    data-color="${theme.hex}"
+                    onclick="setNodeColor('${theme.hex}')"
+                    title="${theme.name}"
+                    class="w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-200 hover:scale-110 transition-transform shadow-xs flex items-center justify-center"
+                    style="background-color: ${theme.hex};"
+                >
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-white hidden check-icon"></i>
+                </button>
+            `).join('');
+        }
+
+        function updateSidebarEditor() {
+            const editor = document.getElementById('node-editor');
+            const emptyEditor = document.getElementById('empty-editor');
+            const node = treeData ? findAnyNode(treeData, selectedId) : null;
+
+            if (!node) {
+                editor.classList.add('hidden');
+                emptyEditor.classList.remove('hidden');
+                return;
+            }
+
+            editor.classList.remove('hidden');
+            emptyEditor.classList.add('hidden');
+
+            const isPosition = node.type === 'position';
+            const isAdvisor = node.type === 'advisor';
+            const isSideCard = isPosition || isAdvisor;
+
+            if (isAdvisor) {
+                document.getElementById('editor-heading').innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i> แก้ไขข้อมูลที่ปรึกษา`;
+            } else if (isPosition) {
+                document.getElementById('editor-heading').innerHTML = `<i data-lucide="user" class="w-4 h-4 text-emerald-600"></i> แก้ไขข้อมูลตำแหน่ง`;
+            } else {
+                document.getElementById('editor-heading').innerHTML = `<i data-lucide="building-2" class="w-4 h-4 text-orange-500"></i> แก้ไขข้อมูลหน่วยงาน`;
+            }
+            
+            const badge = document.getElementById('selected-badge');
+            if (isAdvisor) {
+                badge.textContent = 'ที่ปรึกษา (Advisor)';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700';
+            } else if (isPosition) {
+                badge.textContent = 'ตำแหน่ง (Assistant)';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+            } else {
+                badge.textContent = 'หน่วยงาน';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700';
+            }
+
+            const hintEl = document.getElementById('pos-actions-hint');
+            if (hintEl) {
+                hintEl.innerHTML = isAdvisor
+                    ? `<i data-lucide="info" class="w-3.5 h-3.5 inline text-purple-600 mr-1"></i> การ์ดนี้เป็น <b>ที่ปรึกษา (เส้นประ)</b> สามารถลากย้ายไปวางบนหน่วยงานอื่นได้`
+                    : `<i data-lucide="info" class="w-3.5 h-3.5 inline text-blue-500 mr-1"></i> การ์ดนี้เป็น <b>ตำแหน่ง (Assistant)</b> สามารถลากย้ายไปวางบนหน่วยงานอื่นได้`;
+            }
+
+            document.getElementById('dept-actions').classList.toggle('hidden', isSideCard);
+            document.getElementById('pos-actions').classList.toggle('hidden', !isSideCard);
+
+            document.getElementById('input-name').value = node.name || '';
+            document.getElementById('input-title').value = node.title || '';
+            document.getElementById('input-department').value = node.department || '';
+
+            // Avatar preview
+            const preview = document.getElementById('editor-avatar-preview');
+            const removeBtn = document.getElementById('btn-remove-avatar');
+            preview.style.backgroundColor = node.color || '#10b981';
+            if (node.avatar) {
+                preview.innerHTML = `<img src="${node.avatar}" class="w-full h-full object-cover">`;
+                removeBtn.classList.remove('hidden');
+            } else {
+                preview.textContent = getInitials(node.name);
+                removeBtn.classList.add('hidden');
+            }
+
+            // Color checkmarks
+            document.querySelectorAll('#color-picker button').forEach(btn => {
+                const icon = btn.querySelector('.check-icon');
+                if (btn.dataset.color.toLowerCase() === (node.color || '').toLowerCase()) {
+                    btn.classList.add('ring-2', 'ring-orange-500', 'scale-110');
+                    icon.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-orange-500', 'scale-110');
+                    icon.classList.add('hidden');
+                }
+            });
+
+            const isRoot = treeData.id === node.id;
+            const peerBtn = document.getElementById('btn-add-peer');
+            peerBtn.disabled = isRoot;
+            peerBtn.classList.toggle('opacity-40', isRoot);
+            peerBtn.classList.toggle('cursor-not-allowed', isRoot);
+        }
+
+        function selectNode(id, event) {
+            if (event) event.stopPropagation();
+            selectedId = id;
+            renderApp();
+        }
+
+        function updateSelectedNode() {
+            const node = findAnyNode(treeData, selectedId);
+            if (!node) return;
+
+            node.name = document.getElementById('input-name').value;
+            node.title = document.getElementById('input-title').value;
+            node.department = document.getElementById('input-department').value;
+
+            saveToStorage();
+            const wrapper = document.getElementById('tree-wrapper');
+            wrapper.innerHTML = `<ul>${buildTreeHTML(treeData)}</ul>`;
+            lucide.createIcons();
+
+            if (!node.avatar) {
+                document.getElementById('editor-avatar-preview').textContent = getInitials(node.name);
+            }
+        }
+
+        function setNodeColor(hex) {
+            const node = findAnyNode(treeData, selectedId);
+            if (!node) return;
+            pushHistory();
+            node.color = hex;
+            saveToStorage();
+            renderApp();
+        }
+
+        // --- Upload Avatar directly to Google Drive ---
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB', 'error');
+                return;
+            }
+
+            const label = document.getElementById('label-upload-avatar');
+            const origLabelHTML = label.innerHTML;
+            label.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> <span>กำลังอัปโหลด...</span>`;
+            lucide.createIcons();
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const base64Data = e.target.result;
+                const node = findAnyNode(treeData, selectedId);
+                if (!node) return;
+
+                // หากยังไม่ได้ใส่ GAS URL ให้เก็บเป็น Base64 ชั่วคราวไปก่อน
+                if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) {
+                    pushHistory();
+                    node.avatar = base64Data;
+                    saveToStorage();
+                    renderApp();
+                    label.innerHTML = origLabelHTML;
+                    lucide.createIcons();
+                    showToast('อัปโหลดรูปชั่วคราวแล้ว (ใส่ GAS URL เพื่อเก็บลง Drive)');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(GAS_WEB_APP_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'uploadImage',
+                            base64: base64Data,
+                            mimeType: file.type,
+                            fileName: file.name
+                        })
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success' && res.url) {
+                        pushHistory();
+                        node.avatar = res.url;
+                        saveToStorage();
+                        renderApp();
+                        showToast('อัปโหลดรูปขึ้น Google Drive เรียบร้อยแล้ว');
+                    } else {
+                        throw new Error(res.message || 'อัปโหลดไม่สำเร็จ');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('อัปโหลดรูปขึ้น Drive ไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    label.innerHTML = origLabelHTML;
+                    lucide.createIcons();
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function removeAvatar() {
+            const node = findAnyNode(treeData, selectedId);
+            if (node) {
+                pushHistory();
+                node.avatar = null;
+                saveToStorage();
+                renderApp();
+                showToast('ลบรูปโปรไฟล์แล้ว');
+            }
+        }
+
+        // --- Node Actions ---
+        function addRootNode() {
+            pushHistory();
+            treeData = {
+                id: generateId('n'),
+                type: 'department',
+                name: 'สำนักงานใหญ่',
+                title: 'หน่วยงานบริหารสูงสุด',
+                department: 'HQ',
+                color: '#2563eb',
+                avatar: null,
+                positions: [],
+                children: []
+            };
+            selectedId = treeData.id;
+            saveToStorage();
+            renderApp();
+            resetView();
+            showToast('สร้างหน่วยงานสูงสุดเรียบร้อยแล้ว');
+        }
+
+        function addDepartmentNode(parentId, event) {
+            if (event) event.stopPropagation();
+            const parent = findDepartmentNode(treeData, parentId);
+            if (!parent) return;
+
+            pushHistory();
+            const newNode = {
+                id: generateId('n'),
+                type: 'department',
+                name: 'หน่วยงานใหม่',
+                title: 'คำอธิบายภารกิจ',
+                department: parent.department || 'Dept',
+                color: parent.color || '#10b981',
+                avatar: null,
+                positions: [],
+                children: []
+            };
+
+            if (!parent.children) parent.children = [];
+            parent.children.push(newNode);
+            selectedId = newNode.id;
+            saveToStorage();
+            renderApp();
+            showToast('เพิ่มหน่วยงานใหม่แล้ว');
+        }
+
+        function addPositionNode(parentId, event) {
+            if (event) event.stopPropagation();
+            const parent = findDepartmentNode(treeData, parentId);
+            if (!parent) return;
+
+            pushHistory();
+            const newPos = {
+                id: generateId('p'),
+                type: 'position',
+                name: 'Assistant / ตำแหน่งใหม่',
+                title: 'รายละเอียดตำแหน่ง',
+                department: parent.department || 'Dept',
+                color: '#e11d48',
+                avatar: null
+            };
+
+            if (!parent.positions) parent.positions = [];
+            parent.positions.push(newPos);
+            selectedId = newPos.id;
+            saveToStorage();
+            renderApp();
+            showToast('เพิ่มตำแหน่งใหม่เรียงด้านข้างแล้ว');
+        }
+
+        function addAdvisorNode(parentId, event) {
+            if (event) event.stopPropagation();
+            const parent = findDepartmentNode(treeData, parentId);
+            if (!parent) return;
+
+            pushHistory();
+            const newAdvisor = {
+                id: generateId('a'),
+                type: 'advisor',
+                name: 'ที่ปรึกษาใหม่',
+                title: 'รายละเอียดความเชี่ยวชาญ',
+                department: 'Advisor',
+                color: '#9333ea',
+                avatar: null
+            };
+
+            if (!parent.positions) parent.positions = [];
+            parent.positions.push(newAdvisor);
+            selectedId = newAdvisor.id;
+            saveToStorage();
+            renderApp();
+            showToast('เพิ่มที่ปรึกษาใหม่ (เส้นประ) แล้ว');
+        }
+
+        function addPeerNode(nodeId) {
+            const parent = findParentOfAny(treeData, nodeId);
+            if (!parent) {
+                showToast('หน่วยงานสูงสุดไม่สามารถมีกล่องระดับเดียวกันได้', 'error');
+                return;
+            }
+            const currentNode = findAnyNode(treeData, nodeId);
+            pushHistory();
+
+            if (currentNode && (currentNode.type === 'position' || currentNode.type === 'advisor')) {
+                const isAdv = currentNode.type === 'advisor';
+                const newSide = {
+                    id: generateId(isAdv ? 'a' : 'p'),
+                    type: currentNode.type,
+                    name: isAdv ? 'ที่ปรึกษาใหม่' : 'ตำแหน่งใหม่',
+                    title: currentNode.title || 'รายละเอียดตำแหน่ง',
+                    department: currentNode.department || (isAdv ? 'Advisor' : 'Dept'),
+                    color: currentNode.color || (isAdv ? '#9333ea' : '#e11d48'),
+                    avatar: null
+                };
+                parent.positions.push(newSide);
+                selectedId = newSide.id;
+                showToast(isAdv ? 'เพิ่มที่ปรึกษาในกลุ่มเดียวกันแล้ว' : 'เพิ่มตำแหน่งในกลุ่มเดียวกันแล้ว');
+            } else {
+                const newDept = {
+                    id: generateId('n'),
+                    type: 'department',
+                    name: 'หน่วยงานใหม่',
+                    title: currentNode ? currentNode.title : 'คำอธิบายภารกิจ',
+                    department: currentNode ? currentNode.department : 'Dept',
+                    color: currentNode ? currentNode.color : '#10b981',
+                    avatar: null,
+                    positions: [],
+                    children: []
+                };
+                parent.children.push(newDept);
+                selectedId = newDept.id;
+                showToast('เพิ่มหน่วยงานระดับเดียวกันแล้ว');
+            }
+
+            saveToStorage();
+            renderApp();
+        }
+
+        function confirmDeleteNode(id) {
+            const node = findAnyNode(treeData, id);
+            if (!node) return;
+            const isSide = node.type === 'position' || node.type === 'advisor';
+            const isAdv = node.type === 'advisor';
+            const hasSub = !isSide && ((node.children && node.children.length > 0) || (node.positions && node.positions.length > 0));
+            const message = hasSub
+                ? `คุณต้องการลบหน่วยงาน "${node.name}" พร้อมตำแหน่ง ที่ปรึกษา และหน่วยงานย่อยทั้งหมดหรือไม่?`
+                : `คุณต้องการลบ "${node.name}" ใช่หรือไม่?`;
+
+            const title = isAdv ? 'ยืนยันการลบที่ปรึกษา' : (isSide ? 'ยืนยันการลบตำแหน่ง' : 'ยืนยันการลบหน่วยงาน');
+            openModal(title, message, () => {
+                pushHistory();
+                if (treeData.id === id) {
+                    treeData = null;
+                    selectedId = null;
+                } else {
+                    const parent = findParentOfAny(treeData, id);
+                    extractNodeById(treeData, id);
+                    selectedId = parent ? parent.id : (treeData ? treeData.id : null);
+                }
+                saveToStorage();
+                renderApp();
+                showToast('ลบข้อมูลเรียบร้อยแล้ว');
+            });
+        }
+
+        function loadSampleData() {
+            pushHistory();
+            treeData = getSampleData();
+            selectedId = 'n-staff';
+            saveToStorage();
+            renderApp();
+            resetView();
+            showToast('โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว');
+        }
+
+        function confirmClearAll() {
+            openModal('ล้างกระดาน', 'คุณแน่ใจหรือไม่ว่าต้องการล้างผังบนกระดานทั้งหมด?', () => {
+                pushHistory();
+                treeData = null;
+                selectedId = null;
+                saveToStorage();
+                renderApp();
+                showToast('ล้างข้อมูลบนกระดานเรียบร้อยแล้ว');
+            });
+        }
+
+        // --- Pan & Zoom Logic ---
+        function setupPanAndZoom() {
+            const container = document.getElementById('canvas-container');
+
+            container.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.node-card') || e.target.closest('button')) return;
+                isDraggingCanvas = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDraggingCanvas) return;
+                translateX = e.clientX - startX;
+                translateY = e.clientY - startY;
+                applyTransform();
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDraggingCanvas = false;
+            });
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.target.closest('.node-card') || e.target.closest('button')) return;
+                if (e.touches.length === 1) {
+                    isDraggingCanvas = true;
+                    startX = e.touches[0].clientX - translateX;
+                    startY = e.touches[0].clientY - translateY;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isDraggingCanvas || e.touches.length !== 1) return;
+                translateX = e.touches[0].clientX - startX;
+                translateY = e.touches[0].clientY - startY;
+                applyTransform();
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                isDraggingCanvas = false;
+            });
+
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? -0.08 : 0.08;
+                adjustZoom(delta);
+            }, { passive: false });
+        }
+
+        function adjustZoom(delta) {
+            scale = Math.min(Math.max(0.3, scale + delta), 2);
+            applyTransform();
+        }
+
+        function resetView() {
+            scale = window.innerWidth < 768 ? 0.65 : 0.9;
+            translateX = 0;
+            translateY = 0;
+            applyTransform();
+        }
+
+        function applyTransform() {
+            const wrapper = document.getElementById('tree-wrapper');
+            wrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+            wrapper.style.transformOrigin = 'center center';
+            document.getElementById('zoom-level').textContent = Math.round(scale * 100) + '%';
+        }
+
+        // --- Export PNG ---
+        async function exportToPNG() {
+            if (!treeData) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error');
+                return;
+            }
+            const btn = document.getElementById('btn-export-png');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> กำลังสร้าง...`;
+            lucide.createIcons();
+
+            try {
+                const wrapper = document.getElementById('tree-wrapper');
+                const prevTransform = wrapper.style.transform;
+                wrapper.style.transform = 'none';
+
+                document.querySelectorAll('.quick-add-btn').forEach(b => b.style.display = 'none');
+
+                const canvas = await html2canvas(wrapper, {
+                    backgroundColor: document.body.classList.contains('dark-mode') ? '#0f172a' : '#f8fafc',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+
+                wrapper.style.transform = prevTransform;
+                document.querySelectorAll('.quick-add-btn').forEach(b => b.style.display = '');
+
+                const link = document.createElement('a');
+                link.download = `orgchart-${new Date().toISOString().slice(0,10)}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('ส่งออกไฟล์รูปภาพ PNG เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดในการส่งออกรูปภาพ', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                lucide.createIcons();
+            }
+        }
+
+        // --- Mobile Sidebar ---
+        function setupMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const openBtn = document.getElementById('mobile-open-sidebar');
+            const closeBtn = document.getElementById('mobile-close-sidebar');
+
+            if (window.innerWidth < 640) {
+                sidebar.classList.add('-translate-x-full', 'fixed', 'left-0', 'top-0');
+            }
+
+            openBtn.addEventListener('click', () => {
+                sidebar.classList.remove('-translate-x-full');
+            });
+
+            closeBtn.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+            });
+        }
+
+        // --- Modal & Toast Helpers ---
+        let modalCallback = null;
+        function openModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modalCallback = onConfirm;
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+            modalCallback = null;
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (modalCallback) modalCallback();
+            closeModal();
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `${bgClass} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+    </script>
 </body>
 </html>
