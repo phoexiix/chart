@@ -39,7 +39,7 @@
             align-items: center;
         }
 
-        /* Top stem dropping from parent down to first row */
+        /* Top stem dropping from parent node down to the first sibling row */
         .tree-children-tiers::before {
             content: '';
             position: absolute;
@@ -48,15 +48,17 @@
             border-left: 2.5px solid #94a3b8;
             width: 0;
             height: 24px;
+            z-index: 0;
         }
 
         .tree-tier-row {
             position: relative;
             display: flex;
             justify-content: center;
+            width: 100%;
         }
 
-        /* Vertical trunk passing down between multiple sibling rows */
+        /* Continuous central spine passing straight down from parent to lower rows */
         .tree-tier-row:not(:last-child)::before {
             content: '';
             position: absolute;
@@ -67,12 +69,28 @@
             z-index: 0;
         }
 
+        .tree-tier-row:not(:first-child) {
+            margin-top: 16px;
+        }
+
+        /* Bridge connector bridging the margin gap into the lower row's horizontal bar */
+        .tree-tier-row:not(:first-child)::after {
+            content: '';
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            height: 16px;
+            border-left: 2.5px solid #94a3b8;
+            z-index: 0;
+        }
+
         .tree ul {
             padding-top: 0;
             position: relative;
             display: flex;
             justify-content: center;
             transition: all 0.3s;
+            z-index: 1;
         }
 
         .tree li {
@@ -92,6 +110,7 @@
             border-top: 2.5px solid #94a3b8;
             width: 50%;
             height: 24px;
+            z-index: 0;
         }
 
         .tree li::after {
@@ -109,7 +128,7 @@
             padding-top: 0;
         }
 
-        /* Subsequent rows' single child still needs vertical drop from the central trunk */
+        /* Lower row single child connects directly from the central spine */
         .tree-tier-row:not(:first-child) > ul > li:only-child {
             padding-top: 24px;
         }
@@ -138,6 +157,7 @@
             display: flex;
             justify-content: center;
             padding-top: 16px;
+            z-index: 2;
         }
 
         .positions-wrapper:not(.no-children)::after {
@@ -193,6 +213,8 @@
 
         /* Card Interactions */
         .node-card {
+            position: relative;
+            z-index: 2;
             transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
         }
         .node-card:hover {
@@ -301,6 +323,7 @@
         body.dark-mode .tree li::after,
         body.dark-mode .tree-children-tiers::before,
         body.dark-mode .tree-tier-row:not(:last-child)::before,
+        body.dark-mode .tree-tier-row:not(:first-child)::after,
         body.dark-mode .tree li:last-child::before {
             border-color: #94a3b8;
         }
@@ -1373,7 +1396,7 @@
             rebuildChildrenFromTiers(parent, tiers);
             saveToStorage();
             renderApp();
-            showToast('ย้ายหน่วยงานลงบรรทัดถัดไปแล้ว (ยังอยู่ใต้สายบังคับบัญชาเดิม)');
+            showToast('ย้ายหน่วยงานลงบรรทัดถัดไปแล้ว (เส้นเชื่อมจากหน่วยงานบนสุดเหมือนเดิม)');
         }
 
         function moveNodeToPrevRow(nodeId) {
